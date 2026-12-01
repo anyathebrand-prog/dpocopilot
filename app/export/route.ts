@@ -34,6 +34,7 @@ import { reportCover } from "@/lib/cover-letter";
 import { registerXlsx } from "@/lib/incidents";
 import { incidentReportHtml } from "@/lib/incident-report";
 import { loadSemiAnnual, semiAnnualHtml, halfOf } from "@/lib/semi-annual-report";
+import { loadPriorYear, priorYearHtml } from "@/lib/prior-year-report";
 import { loadAuditNotice, auditNoticeHtml } from "@/lib/audit-notice";
 import { loadReadinessLetter, readinessLetterHtml } from "@/lib/readiness-letter";
 import { clientDepartments, workplanFor } from "@/lib/audit-workplan";
@@ -325,6 +326,16 @@ export async function GET(req: Request) {
   const client = await one("select name, car_audit_year from clients where id = $1", [clientId]);
   const stamp = `<p class="meta">${esc(client!.name)} · exported ${fmtWAT(new Date())} by ${esc(u.name)}</p>`;
 
+  if (kind === "prior-year-audit") { // Prior Year Audit Assessment Report: DPCO firms only (not Solo DPOs, not client contacts)
+    if (u.kind !== "firm" || u.plan !== "firm") return denied();
+    const year = Number(url.searchParams.get("year"));
+    if (!Number.isInteger(year) || year < 2019 || year > 2100) return denied();
+    const d = await loadPriorYear(clientId, year, { start: url.searchParams.get("start"), end: url.searchParams.get("end") }, u.name);
+    if (!d.rows.length) return new Response("No remediation tracker for that year. Build it from the audit first.", { status: 404 });
+    const r = priorYearHtml(d);
+    await audit(u, "export", "prior_year_audit_report", clientId, { client_id: clientId, details: { format, year } });
+    return page(r.title, r.body, format, slug(r.title), r.css);
+  }
   if (kind === "semi-annual") { // DPO Semi-Annual Report for one half-year, filled from the client's records
     const p = halfOf(url.searchParams.get("period"));
     const r = semiAnnualHtml(await loadSemiAnnual(clientId, p, { submittedTo: (url.searchParams.get("to") ?? "").slice(0, 120) }));

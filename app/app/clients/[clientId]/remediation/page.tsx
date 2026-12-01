@@ -6,7 +6,7 @@ import { str, opt, flash } from "@/lib/form";
 import { trackerStatus, todayWAT, fmtDate } from "@/lib/rules";
 import { buildTracker, loadTracker, trackerSummary } from "@/lib/remediation";
 import { storeFile, ACCEPT } from "@/lib/files";
-import { Flash, Hidden, Empty, Banner } from "@/components/ui";
+import { Flash, Hidden, Empty, Banner, Field } from "@/components/ui";
 import { Submit } from "@/components/client";
 
 const validYear = (v: unknown) => { const y = Number(v); return Number.isInteger(y) && y >= 2019 && y <= 2100 ? y : null; };
@@ -60,7 +60,7 @@ async function save(fd: FormData) {
 export default async function Remediation({ params, searchParams }: { params: Promise<{ clientId: string }>; searchParams: Promise<Record<string, string>> }) {
   const { clientId } = await params;
   const sp = await searchParams;
-  const { client } = await requireClient(clientId, { portal: true });
+  const { client, user } = await requireClient(clientId, { portal: true });
   const B = await clientBase(clientId);
   const year = validYear(sp.year) ?? client.car_audit_year;
   const years = (await q<{ y: number }>("select distinct audit_year as y from client_car_items where client_id = $1 order by 1 desc", [clientId])).map((r) => r.y);
@@ -96,6 +96,23 @@ export default async function Remediation({ params, searchParams }: { params: Pr
               <Submit className={rows.length ? "btn secondary" : "btn"}>{rows.length ? "Update from audit" : "Build tracker from the audit"}</Submit>
               <span className="meta">{rows.length ? "Adds actions for newly open items and findings. Your edits are kept." : "Creates one action per open checklist item and open finding."}</span>
             </form>
+          )}
+          {rows.length > 0 && user.kind === "firm" && user.plan === "firm" && ( // the DPCO's own report: not for Solo DPOs or the client portal
+            <details className="group panel" style={{ marginBottom: 16 }}>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>Generate Prior Year Audit Assessment Report</summary>
+              <p className="meta">The status of the {year} audit&apos;s findings from this tracker: Completed actions are Closed, In Progress Partially Closed, Not Started Open. Evidence / comments and uploaded documents are shown as the evidence reviewed. Prepared by your firm&apos;s signatory.</p>
+              <form method="get" action="/export" target="_blank" style={{ maxWidth: 560 }}>
+                <Hidden values={{ kind: "prior-year-audit", client: clientId, year: String(year) }} />
+                <div className="row">
+                  <Field label="Assessment from" help="Defaults to the audit report date."><input type="date" name="start" /></Field>
+                  <Field label="Assessment to" help="Defaults to today."><input type="date" name="end" /></Field>
+                </div>
+                <div className="row">
+                  <button className="btn" name="format" value="pdf">Generate (PDF)</button>
+                  <button className="btn secondary" name="format" value="doc">Generate (Word)</button>
+                </div>
+              </form>
+            </details>
           )}
           {rows.length === 0 ? <Empty><p>No remediation actions yet.</p></Empty> : (
             <>
