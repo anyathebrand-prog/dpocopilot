@@ -1290,3 +1290,13 @@ create table if not exists pending_signups (
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
+-- Solo DPO sign-ups wait for the email code too, with their professional details and uploaded certificate and CV.
+alter table pending_signups add column if not exists plan text not null default 'firm' check (plan in ('firm','solo'));
+alter table pending_signups alter column team_size drop not null;
+alter table pending_signups add column if not exists solo jsonb; -- phone, state, years_experience, certification, linkedin
+alter table pending_signups add column if not exists cert_file bytea;
+alter table pending_signups add column if not exists cert_mime text;
+alter table pending_signups add column if not exists cert_name text;
+alter table pending_signups add column if not exists cv_file bytea;
+alter table pending_signups add column if not exists cv_mime text;
+alter table pending_signups add column if not exists cv_name text;

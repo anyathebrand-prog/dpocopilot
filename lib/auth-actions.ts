@@ -118,9 +118,8 @@ export async function signUp(fd: FormData) {
   if (!validPassword(password)) redirect(flash(back, "Use a password of at least 10 characters.", "error"));
   if (!solo && (!Number.isInteger(team) || team < 1 || team > 10_000)) redirect(flash(back, "Enter how many people will use DPO Copilot in your firm, including you.", "error"));
   if (await one("select 1 from users where lower(email) = $1", [email])) redirect(flash(back, "An account with this email exists. Sign in instead.", "error"));
-  if (!solo) await startFirmSignUp({ email, name, firm, team, passwordHash: hashPassword(password) }, back); // confirms the email first; never returns
   // Solo DPO: professional details, shown to the DPCO they ask to work under.
-  let profile: unknown[] | null = null;
+  let soloDetails: SoloDetails | null = null;
   if (solo) {
     const years = Number(str(fd, "years_experience")), linkedin = str(fd, "linkedin");
     const cert = await readDoc(fd.get("cert_file")), cv = await readDoc(fd.get("cv_file"));
@@ -130,21 +129,13 @@ export async function signUp(fd: FormData) {
     if (cv === "bad") redirect(flash(back, "Upload your CV as a PDF, PNG or JPEG under 5 MB.", "error"));
     if (!linkedinOk(linkedin)) redirect(flash(back, "Enter your LinkedIn profile as a full link (https://www.linkedin.com/in/…).", "error"));
     if (!cv && !linkedin) redirect(flash(back, "Upload your CV or give your LinkedIn profile.", "error"));
-    profile = [str(fd, "phone").slice(0, 40), str(fd, "state"), years, str(fd, "certification").slice(0, 300), null, linkedin || null,
-      cert.bytes, cert.mime, cert.name, cv?.bytes ?? null, cv?.mime ?? null, cv?.name ?? null];
+    soloDetails = { phone: str(fd, "phone").slice(0, 40), state: str(fd, "state"), years_experience: years, certification: str(fd, "certification").slice(0, 300), linkedin: linkedin || null, cert, cv: cv || null };
   }
-  const ids = await tx(async (t) => {
-    const { u, f } = await newFirm(t, { name, email, passwordHash: hashPassword(password), firm, plan: "solo", tier: null });
-    // A Solo DPO signs their documents: start their signatory and contact details from sign-up (editable on My details).
-    if (profile) await t.query("update firms set signatory_name = $2, signatory_title = 'Data Protection Officer', signatory_credentials = $3, email = $4, phone = $5 where id = $1",
-      [f.rows[0].id, name, str(fd, "certification").slice(0, 300), email, str(fd, "phone").slice(0, 40)]);
-    if (profile) await t.query(`insert into solo_profiles (firm_id, phone, state, years_experience, certification, ndpc_number, linkedin, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name)
-      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, [f.rows[0].id, ...profile]);
-    return u.rows[0].id;
-  });
-  await createSession(ids, true);
-  redirect("/app");
+  await startSignUp({ email, name, firm, team: solo ? null : team, passwordHash: hashPassword(password), solo: soloDetails }, back); // confirms the email first; never returns
 }
+
+type Doc = { bytes: Buffer; mime: string; name: string };
+type SoloDetails = { phone: string; state: string; years_experience: number; certification: string; linkedin: string | null; cert: Doc; cv: Doc | null };
 
 /** A new firm with its creator as first Firm Admin (the firm's audit trail starts here). */
 async function newFirm(t: Tx, a: { name: string; email: string; passwordHash: string; firm: string; plan: "solo" | "firm"; tier: string | null }) {
@@ -162,16 +153,20 @@ const pendingCookie = async () => (await cookies()).get(PENDING)?.value ?? "";
 async function emailSignUpCode(id: string, email: string) {
   const code = newOtp();
   await q("update pending_signups set code_hash = $2, code_expires_at = now() + interval '10 minutes', attempts = 0 where id = $1", [id, sha256(`${id}:${code}`)]);
-  await send("email", email, "signup_code", `Your ${INSTALL.name} code to finish creating your firm account is ${code}. It expires in 10 minutes. If you didn't sign up, ignore this email.`);
+  await send("email", email, "signup_code", `Your ${INSTALL.name} code to finish creating your account is ${code}. It expires in 10 minutes. If you didn't sign up, ignore this email.`);
 }
 
-async function startFirmSignUp(a: { email: string; name: string; firm: string; team: number; passwordHash: string }, back: string) {
+async function startSignUp(a: { email: string; name: string; firm: string; team: number | null; passwordHash: string; solo: SoloDetails | null }, back: string) {
   const recent = (await one<{ n: number }>("select coalesce(sum(sends), 0)::int as n from pending_signups where lower(email) = $1 and created_at > now() - interval '1 hour'", [a.email]))!.n;
   if (recent >= 6) redirect(flash(back, "Too many sign-up attempts for this email. Try again in an hour.", "error"));
   await q("delete from pending_signups where lower(email) = $1 or expires_at < now()", [a.email]);
   const token = newToken();
-  const row = await one<{ id: string }>(`insert into pending_signups (token_hash, email, name, firm, team_size, password_hash, code_hash, code_expires_at, expires_at)
-    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day') returning id`, [sha256(token), a.email, a.name, a.firm, a.team, a.passwordHash]);
+  const d = a.solo, row = await one<{ id: string }>(`insert into pending_signups (token_hash, email, name, firm, team_size, password_hash, code_hash, code_expires_at, expires_at,
+      plan, solo, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name)
+    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day', $7,$8,$9,$10,$11,$12,$13,$14) returning id`,
+    [sha256(token), a.email, a.name, a.firm, a.team, a.passwordHash, d ? "solo" : "firm",
+      d ? JSON.stringify({ phone: d.phone, state: d.state, years_experience: d.years_experience, certification: d.certification, linkedin: d.linkedin }) : null,
+      d?.cert.bytes ?? null, d?.cert.mime ?? null, d?.cert.name ?? null, d?.cv?.bytes ?? null, d?.cv?.mime ?? null, d?.cv?.name ?? null]);
   await emailSignUpCode(row!.id, a.email);
   (await cookies()).set(PENDING, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
   redirect("/sign-up/verify");
@@ -180,7 +175,7 @@ async function startFirmSignUp(a: { email: string; name: string; firm: string; t
 /** The sign-up this browser started and hasn't finished, if it's still valid. */
 export async function pendingSignUp() {
   const t = await pendingCookie();
-  return t ? one<{ id: string; email: string; firm: string }>("select id, email, firm from pending_signups where token_hash = $1 and expires_at > now()", [sha256(t)]) : null;
+  return t ? one<{ id: string; email: string; firm: string; plan: "firm" | "solo" }>("select id, email, firm, plan from pending_signups where token_hash = $1 and expires_at > now()", [sha256(t)]) : null;
 }
 
 export async function resendSignUpCode() {
@@ -209,7 +204,16 @@ export async function verifySignUp(fd: FormData) {
     redirect(flash("/sign-in", "An account with this email exists. Sign in instead.", "error"));
   }
   const userId = await tx(async (x) => {
-    const { u } = await newFirm(x, { name: p.name, email: p.email, passwordHash: p.password_hash, firm: p.firm, plan: "firm", tier: tierForTeam(p.team_size) });
+    const solo = p.plan === "solo";
+    const { u, f } = await newFirm(x, { name: p.name, email: p.email, passwordHash: p.password_hash, firm: p.firm, plan: solo ? "solo" : "firm", tier: solo ? null : tierForTeam(p.team_size) });
+    if (solo) {
+      const d = p.solo as Omit<SoloDetails, "cert" | "cv">;
+      // A Solo DPO signs their documents: start their signatory and contact details from sign-up (editable on My details).
+      await x.query("update firms set signatory_name = $2, signatory_title = 'Data Protection Officer', signatory_credentials = $3, email = $4, phone = $5 where id = $1",
+        [f.rows[0].id, p.name, d.certification, p.email, d.phone]);
+      await x.query(`insert into solo_profiles (firm_id, phone, state, years_experience, certification, ndpc_number, linkedin, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name)
+        values ($1,$2,$3,$4,$5,null,$6,$7,$8,$9,$10,$11,$12)`, [f.rows[0].id, d.phone, d.state, d.years_experience, d.certification, d.linkedin, p.cert_file, p.cert_mime, p.cert_name, p.cv_file, p.cv_mime, p.cv_name]);
+    }
     await x.query("delete from pending_signups where id = $1", [p.id]);
     return u.rows[0].id;
   });
