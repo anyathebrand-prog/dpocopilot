@@ -56,16 +56,30 @@ const base = (u: Record<string, any>) => ({ id: u.id, name: u.name, email: u.ema
 export async function pendingMfaUser() {
   const t = (await cookies()).get(COOKIE)?.value;
   if (!t) return null;
-  return one("select u.id, u.mfa_secret from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now() and not s.mfa_ok", [sha256(t)]);
+  return one("select u.id, u.email, u.platform_role, u.mfa_enabled, u.mfa_secret from sessions s join users u on u.id = s.user_id where s.token_hash = $1 and s.expires_at > now() and not s.mfa_ok", [sha256(t)]);
 }
+
+// "Trust this device for 30 days" after a two-step sign-in (firm users only, never the Secretary).
+const TRUST = "dtrust", TRUST_DAYS = 30;
+export async function trustDevice(userId: string) {
+  const token = newToken();
+  await q("insert into trusted_devices (token_hash, user_id, expires_at) values ($1,$2, now() + make_interval(days => $3))", [sha256(token), userId, TRUST_DAYS]);
+  (await cookies()).set(TRUST, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: TRUST_DAYS * 86400 });
+}
+export async function deviceTrusted(userId: string) {
+  const t = (await cookies()).get(TRUST)?.value;
+  return !!t && !!(await one("select 1 from trusted_devices where token_hash = $1 and user_id = $2 and expires_at > now()", [sha256(t), userId]));
+}
+/** Forget every trusted device of a user (deactivation, deletion, password change). */
+export const forgetDevices = (userId: string, t?: Tx) => (t ? t.query("delete from trusted_devices where user_id = $1", [userId]) : q("delete from trusted_devices where user_id = $1", [userId]));
 export async function markMfaPassed() {
   const t = (await cookies()).get(COOKIE)?.value;
   if (t) await q("update sessions set mfa_ok = true where token_hash = $1", [sha256(t)]);
 }
 
-/** Two-step sign-in is compulsory only for the platform Secretary (founder decision, Dec 2026, replacing NFR3's
- *  "Firm Admin and Secretary"): firm members, Firm Admins included, sign in with email and password and may turn
- *  two-step on themselves from Account. DEV_SKIP_MFA=1 bypasses it outside production only. */
+/** NFR3: two-step sign-in is mandatory for Firm Admin and Secretary. A Firm Admin needs no setup: without an
+ *  authenticator app they get an emailed code at each sign-in (see signIn), so only the Secretary is sent to set up
+ *  an app here. DEV_SKIP_MFA=1 bypasses it outside production only. */
 export const mfaRequired = (u: User) =>
   u.kind === "secretary" && !u.mfa_enabled && !(process.env.DEV_SKIP_MFA === "1" && process.env.NODE_ENV !== "production");
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { seatBlock } from "@/lib/subscription";
 import { redirect } from "next/navigation";
-import { requireFirmRole, audit, ROLE_LABEL } from "@/lib/auth";
+import { requireFirmRole, audit, ROLE_LABEL, forgetDevices } from "@/lib/auth";
 import { q, one, tx } from "@/lib/db";
 import { str, all, flash } from "@/lib/form";
 import { fmtWAT } from "@/lib/rules";
@@ -63,7 +63,7 @@ async function setActive(fd: FormData) {
   if (activate && m.status !== "active") { const block = await seatBlock(u.firm_id); if (block) redirect(flash(back, block, "error")); }
   await tx(async (t) => {
     await t.query("update memberships set status = $2 where id = $1", [m.id, activate ? "active" : "deactivated"]);
-    if (!activate) await t.query("delete from sessions where user_id = $1", [m.user_id]);
+    if (!activate) { await t.query("delete from sessions where user_id = $1", [m.user_id]); await forgetDevices(m.user_id, t); }
     await audit(u, activate ? "update" : "deactivate", "membership", m.id, { details: { status: activate ? "active" : "deactivated" } }, t);
   });
   redirect(flash(back, activate ? `${m.name} reactivated` : `${m.name} deactivated and signed out everywhere`));
@@ -92,6 +92,7 @@ async function removeMember(fd: FormData) {
     await t.query("update tasks set assignee_membership_id = null where assignee_membership_id = $1", [m.id]);
     await t.query("delete from memberships where id = $1", [m.id]); // client assignments go with it
     await t.query("delete from sessions where user_id = $1", [m.user_id]);
+    await forgetDevices(m.user_id, t);
     if (!other) await t.query(`update users set email = 'removed-' || id || '@deleted.invalid', status = 'deactivated', password_hash = '!removed',
       mfa_secret = null, mfa_enabled = false, bank_name = null, bank_account_number = null, bank_account_name = null where id = $1`, [m.user_id]);
     await audit(u, "delete", "membership", m.id, { details: { name: m.name, role: m.role, email_freed: !other } }, t);
@@ -116,7 +117,7 @@ export default async function Member({ params, searchParams }: { params: Promise
     <>
       <nav className="meta" aria-label="Breadcrumb"><Link href="/app/settings/team">Team</Link> / {m.name}</nav>
       <h1 style={{ marginTop: 8 }}>{m.name}</h1>
-      <p className="meta">{m.email} · {ROLE_LABEL[m.role]} · Two-step sign-in {m.mfa_enabled ? "on" : "off"} · <Chip status={m.status === "active" ? "active" : "closed"} /></p>
+      <p className="meta">{m.email} · {ROLE_LABEL[m.role]} · Two-step sign-in {m.mfa_enabled ? "by app" : m.role === "firm_admin" ? "by email code" : "off"} · <Chip status={m.status === "active" ? "active" : "closed"} /></p>
       <Flash sp={sp} />
       <div className="with-rail">
         <div>

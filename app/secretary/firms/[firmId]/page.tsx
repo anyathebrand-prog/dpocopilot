@@ -38,7 +38,7 @@ export default async function FirmTeam({ params }: { params: Promise<{ firmId: s
                 <td data-label="Email"><a href={`mailto:${m.email}`}>{m.email}</a></td>
                 <td data-label="Role">{ROLE_LABEL[m.role] ?? m.role}</td>
                 <td data-label="Status"><Chip status={m.status === "active" ? "active" : "closed"} /> {m.status === "deactivated" && <span className="meta">Deactivated</span>}</td>
-                <td data-label="Two-step sign-in" className="small">{m.mfa_enabled ? "On" : "Off"}</td>
+                <td data-label="Two-step sign-in" className="small">{m.mfa_enabled ? "App" : m.role === "firm_admin" ? "Email code" : "Off"}</td>
                 <td data-label="Added" className="small">{fmtWAT(m.created_at)}</td>
               </tr>
             ))}</tbody>

@@ -17,7 +17,7 @@ export default async function SetupMfa({ searchParams }: { searchParams: Promise
   return (
     <main id="main" className="auth" style={{ maxWidth: 480 }}>
       <h1>Set up two-step sign-in</h1>
-      <p>{u.kind === "secretary" ? "Your role needs a second step when you sign in." : "Optional: after your password, you'll also enter a code from your phone."} Add {INSTALL.name} to an authenticator app such as Google Authenticator or Microsoft Authenticator.</p>
+      <p>{u.kind === "secretary" ? "Your role needs a second step when you sign in." : u.role === "firm_admin" ? "Instead of an emailed code, you'll enter a code from an app on your phone." : "Optional: after your password, you'll also enter a code from your phone."} Add {INSTALL.name} to an authenticator app such as Google Authenticator or Microsoft Authenticator.</p>
       <Flash sp={sp} />
       <form action={setupMfa} className="panel">
         <input type="hidden" name="secret" value={secret} />

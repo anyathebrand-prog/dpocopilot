@@ -4,7 +4,7 @@
 import { layoutHtml } from "./email-layout.ts"; // .ts: also loaded directly by node --test
 
 const SUBJECTS: Record<string, string> = {
-  invitation: "You've been invited to DPO Copilot", otp: "Your signing code", breach_alert: "Urgent: new breach report",
+  invitation: "You've been invited to DPO Copilot", otp: "Your signing code", login_code: "Your sign-in code", breach_alert: "Urgent: new breach report",
   evidence_request: "A document has been requested", signoff_request: "A document is waiting for your sign-off",
   tpra_evidence: "Documents requested about a data processor", tia_evidence: "Documents requested about a transfer of personal data abroad", tia_signoff: "A cross-border transfer assessment is waiting for your approval", tpra_signoff: "A processor risk assessment is waiting for your sign-off",
   questionnaire: "Your data protection questionnaire", car_reminder: "Compliance Audit Return reminder",

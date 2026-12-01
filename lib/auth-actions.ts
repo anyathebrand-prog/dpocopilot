@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { tierForTeam, seatFree, TIER_LABEL } from "./firm-tiers";
 import { firmTier } from "./subscription";
 import { q, one, tx } from "./db";
-import { hashPassword, verifyPassword, sha256, verifyTotp } from "./crypto";
-import { createSession, destroySession, getUser, pendingMfaUser, markMfaPassed, audit, clientIp, home } from "./auth";
+import { hashPassword, verifyPassword, sha256, verifyTotp, newOtp } from "./crypto";
+import { createSession, destroySession, getUser, pendingMfaUser, markMfaPassed, audit, clientIp, home, send, trustDevice, deviceTrusted } from "./auth";
+import { INSTALL } from "./install";
 import { str, flash } from "./form";
 import { readDoc, linkedinOk, NG_STATES } from "./solo-profile";
 import { signUpOpen } from "./install";
@@ -41,19 +42,55 @@ export async function signIn(fd: FormData) {
   if (u.status !== "active" || m?.status === "deactivated" || (!m && !c && u.platform_role !== "secretary") || (c && c.status !== "active"))
     redirect(flash("/sign-in", "Your access has been removed. Contact your firm administrator.", "error"));
   await clearAttempts(key);
-  // DEV_SKIP_MFA=1 (never in production) also skips the code step for accounts that already enrolled.
-  const askCode = u.mfa_enabled && !(process.env.DEV_SKIP_MFA === "1" && process.env.NODE_ENV !== "production");
+  // Second step: an authenticator app for anyone who set one up; otherwise an emailed code for Firm Admins (NFR3).
+  // A device the user chose to trust skips it for 30 days (firm users only). DEV_SKIP_MFA=1 (never in production) skips it.
+  const second = u.platform_role !== "secretary" && await deviceTrusted(u.id) ? false : u.mfa_enabled || m?.role === "firm_admin";
+  const askCode = second && !(process.env.DEV_SKIP_MFA === "1" && process.env.NODE_ENV !== "production");
   await createSession(u.id, !askCode, u.platform_role === "secretary" ? 2 : 12);
   await audit({ id: u.id, firm_id: m?.firm_id ?? c?.firm_id ?? "", role: m?.role, kind: m ? "firm" : c ? "contact" : "secretary" }, "login", "user", u.id, { firm_id: m?.firm_id ?? c?.firm_id ?? null });
-  if (askCode) redirect("/sign-in/verify");
+  if (askCode) {
+    if (!u.mfa_enabled) await emailLoginCode(u.id, u.email);
+    redirect("/sign-in/verify");
+  }
   await toHome();
+}
+
+/** Email a fresh 6-digit sign-in code (10 minutes). Earlier unused codes stop working. */
+async function emailLoginCode(userId: string, email: string) {
+  const code = newOtp();
+  await q("update login_codes set consumed_at = now() where user_id = $1 and consumed_at is null", [userId]);
+  await q("insert into login_codes (user_id, code_hash, expires_at) values ($1,$2, now() + interval '10 minutes')", [userId, sha256(`${userId}:${code}`)]);
+  await send("email", email, "login_code", `Your ${INSTALL.name} sign-in code is ${code}. It expires in 10 minutes. If you didn't try to sign in, change your password.`);
+}
+
+export async function resendLoginCode() {
+  const p = await pendingMfaUser();
+  if (!p || p.mfa_enabled) redirect("/sign-in");
+  const recent = (await one<{ n: number }>("select count(*)::int as n from login_codes where user_id = $1 and created_at > now() - interval '15 minutes'", [p.id]))!.n;
+  if (recent >= 5) redirect(flash("/sign-in/verify", "Too many codes sent. Wait 15 minutes, then sign in again.", "error"));
+  await emailLoginCode(p.id, p.email);
+  redirect(flash("/sign-in/verify", `We sent a new code to ${p.email}.`));
 }
 
 export async function verifyMfa(fd: FormData) {
   const p = await pendingMfaUser();
   if (!p) redirect("/sign-in");
   if (await throttled(`mfa|${p.id}`)) { await destroySession(); redirect(flash("/sign-in", "Too many wrong codes. Sign in again later.", "error")); }
-  if (!verifyTotp(p.mfa_secret, str(fd, "code"))) { await fail(`mfa|${p.id}`); redirect(flash("/sign-in/verify", "That code didn't work. Check your authenticator app and try again.", "error")); }
+  const code = str(fd, "code").replace(/\s/g, "");
+  if (p.mfa_enabled) {
+    if (!verifyTotp(p.mfa_secret, code)) { await fail(`mfa|${p.id}`); redirect(flash("/sign-in/verify", "That code didn't work. Check your authenticator app and try again.", "error")); }
+  } else {
+    const c = await one("select id, code_hash, attempts from login_codes where user_id = $1 and consumed_at is null and expires_at > now() order by created_at desc limit 1", [p.id]);
+    if (!c) redirect(flash("/sign-in/verify", "That code has expired. Send a new code below.", "error"));
+    if (c.attempts >= 5 || c.code_hash !== sha256(`${p.id}:${code}`)) {
+      await q("update login_codes set attempts = attempts + 1 where id = $1", [c.id]);
+      await fail(`mfa|${p.id}`);
+      redirect(flash("/sign-in/verify", c.attempts >= 5 ? "Too many wrong tries for this code. Send a new code below." : "That code didn't match. Check the latest email from us and try again.", "error"));
+    }
+    await q("update login_codes set consumed_at = now() where id = $1", [c.id]);
+  }
+  await clearAttempts(`mfa|${p.id}`);
+  if (fd.get("trust") === "on" && p.platform_role !== "secretary") await trustDevice(p.id);
   await markMfaPassed();
   await toHome();
 }

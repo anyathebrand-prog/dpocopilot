@@ -57,7 +57,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<Rec
             <td><Link href={`/app/settings/team/${m.id}`}>{m.name}</Link></td>
             <td data-label="Email">{m.email}</td>
             <td data-label="Role">{ROLE_LABEL[m.role]}</td>
-            <td data-label="Status"><Chip status={m.status === "active" ? "active" : "closed"} /> {m.status === "deactivated" && <span className="meta">Deactivated</span>}{m.status === "active" && !m.mfa_enabled && <span className="meta"> No two-step sign-in</span>}</td>
+            <td data-label="Status"><Chip status={m.status === "active" ? "active" : "closed"} /> {m.status === "deactivated" && <span className="meta">Deactivated</span>}{m.status === "active" && !m.mfa_enabled && m.role !== "firm_admin" && <span className="meta"> No two-step sign-in</span>}</td>
             <td data-label="Assigned clients" className="num">{m.role === "associate" ? m.clients : "All"}</td>
           </tr>
         ))}</tbody>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getUser, home, audit, mfaRequired } from "@/lib/auth";
+import { getUser, home, audit, mfaRequired, forgetDevices } from "@/lib/auth";
 import { q, one } from "@/lib/db";
 import { hashPassword, verifyPassword, sha256 } from "@/lib/crypto";
 import { signOut } from "@/lib/auth-actions";
@@ -31,8 +31,9 @@ async function changePassword(fd: FormData) {
   const token = (await cookies()).get("sid")?.value ?? "";
   await q("update users set password_hash = $2 where id = $1", [u.id, hashPassword(next)]);
   await q("delete from sessions where user_id = $1 and token_hash <> $2", [u.id, sha256(token)]);
+  await forgetDevices(u.id);
   await audit(u, "update", "user", u.id, { details: { password_changed: true } });
-  redirect(flash("/account", "Password changed. Other sessions were signed out."));
+  redirect(flash("/account", "Password changed. Other sessions were signed out and trusted devices forgotten."));
 }
 
 async function turnOffMfa() {
@@ -42,7 +43,7 @@ async function turnOffMfa() {
   if (u.kind === "secretary") redirect(flash("/account", "Two-step sign-in is required for your role.", "error"));
   await q("update users set mfa_enabled = false, mfa_secret = null where id = $1", [u.id]);
   await audit(u, "update", "user", u.id, { details: { mfa_enabled: false } });
-  redirect(flash("/account", "Two-step sign-in turned off"));
+  redirect(flash("/account", u.role === "firm_admin" ? "Authenticator app removed. We'll email you a code when you sign in." : "Two-step sign-in turned off"));
 }
 
 export default async function Account({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
@@ -83,8 +84,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <section className="panel">
         <h3>Two-step sign-in</h3>
         {u.mfa_enabled ? (
-          <form action={turnOffMfa}><p>On.</p>{u.kind === "secretary" ? <p className="why">Required for your role, so it can&apos;t be turned off.</p> : <Submit className="btn secondary">Turn off</Submit>}</form>
-        ) : <p>Off. You sign in with your email and password. For extra protection, <Link href="/setup/mfa">set up two-step sign-in</Link>.</p>}
+          <form action={turnOffMfa}><p>On, with an authenticator app.</p>{u.kind === "secretary" ? <p className="why">Required for your role, so it can&apos;t be turned off.</p> : <Submit className="btn secondary">{u.role === "firm_admin" ? "Use emailed codes instead" : "Turn off"}</Submit>}</form>
+        ) : u.role === "firm_admin"
+          ? <p>On, by email: after your password we email you a 6-digit code. Prefer an app on your phone? <Link href="/setup/mfa">Use an authenticator app instead</Link>.</p>
+          : <p>Off. You sign in with your email and password. For extra protection, <Link href="/setup/mfa">set up two-step sign-in</Link>.</p>}
       </section>
       <form action={signOut} style={{ marginTop: 16 }}><Submit className="btn secondary">Sign out</Submit></form>
     </main>
