@@ -6,6 +6,8 @@ import { PageHead, Flash, Field, Banner } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { readDoc, linkedinOk, NG_STATES } from "@/lib/solo-profile";
 import { fmtWAT } from "@/lib/rules";
+import Link from "next/link";
+import { changeBlock, workFromDpco } from "@/lib/solo";
 
 const BACK = "/app/settings/me";
 
@@ -51,11 +53,18 @@ export default async function MyDetails({ searchParams }: { searchParams: Promis
   const sp2 = await one("select phone, state, years_experience, certification, linkedin, cert_name, cv_name, created_at from solo_profiles where firm_id = $1", [u.firm_id]);
   const file = (kind: string) => `/solo-file?firm=${u.firm_id}&kind=${kind}`;
   const f = (await one("select signatory_name, signatory_title, signatory_credentials, email, phone from firms where id = $1", [u.firm_id]))!;
+  const blocked = u.dpco_status === "approved" ? await changeBlock(u) : null;
+  const work = u.dpco_firm_id && u.dpco_status === "approved" ? await workFromDpco(u.firm_id, u.dpco_firm_id) : null;
   return (
     <>
       <PageHead title="My details" sub="How you sign proposals, invoices, letters and reports, and how clients reach you." />
       <Flash sp={sp} />
       <Banner kind="info">Your documents carry <b>{u.dpco_name ?? "your DPCO"}</b>&apos;s name, logo, address and NDPC licence, signed by you with the details below.</Banner>
+      <section className="panel" style={{ maxWidth: 640 }}>
+        <h3 style={{ marginTop: 0 }}>Your DPCO</h3>
+        <p>You work under <b>{u.dpco_name ?? "no DPCO yet"}</b>{work ? ` · ${work.tasks} task${work.tasks === 1 ? "" : "s"} and ${work.clients} client${work.clients === 1 ? "" : "s"} from them so far` : ""}.</p>
+        {blocked ? <p className="why">{blocked}</p> : <p className="meta">They haven&apos;t given you any work yet, so you can still move to another DPCO firm. <Link href="/choose-dpco?change=1">Change DPCO</Link></p>}
+      </section>
       <form action={save} className="panel" style={{ maxWidth: 640 }}>
         <Field label="Your name, as signed" required><input name="signatory_name" defaultValue={f.signatory_name ?? u.name} required /></Field>
         <Field label="Title"><input name="signatory_title" defaultValue={f.signatory_title ?? "Data Protection Officer"} /></Field>
