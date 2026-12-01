@@ -69,6 +69,38 @@ async function setActive(fd: FormData) {
   redirect(flash(back, activate ? `${m.name} reactivated` : `${m.name} deactivated and signed out everywhere`));
 }
 
+/** Money still owed to the member by this firm: wallet credits less withdrawals that weren't rejected. */
+async function owed(firmId: string, userId: string) {
+  const r = await one<{ n: string }>(`select coalesce((select sum(amount) from wallet_entries where user_id = $1 and payer_firm_id = $2), 0)
+    - coalesce((select sum(amount) from withdrawals where user_id = $1 and payer_firm_id = $2 and status <> 'rejected'), 0) as n`, [userId, firmId]);
+  const pending = await one("select 1 from withdrawals where user_id = $1 and payer_firm_id = $2 and status = 'pending'", [userId, firmId]);
+  return { balance: Number(r?.n ?? 0), pending: !!pending };
+}
+
+/** Delete a deactivated member for good: they leave the firm and their email is free to invite again.
+ *  The account row stays (its id is on the audit log, approvals and versions), with its email moved to a placeholder,
+ *  its password, two-step secret and bank details cleared, so the past still shows who did what. */
+async function removeMember(fd: FormData) {
+  "use server";
+  const { u, m, back } = await member(fd);
+  if (m.status !== "deactivated") redirect(flash(back, "Deactivate this member before deleting them.", "error"));
+  if (m.user_id === u.id) redirect(flash(back, "You can't delete yourself.", "error"));
+  const w = await owed(u.firm_id, m.user_id);
+  if (w.pending || w.balance > 0) redirect(flash(back, `${m.name} still has ${w.pending ? "a pending withdrawal" : `₦${w.balance.toLocaleString("en-NG")} in their wallet`}. Settle it before deleting them.`, "error"));
+  const other = await one("select 1 from client_contacts where user_id = $1 union all select 1 from users where id = $1 and platform_role <> 'none'", [m.user_id]);
+  await tx(async (t) => {
+    await t.query("update tasks set assignee_membership_id = null where assignee_membership_id = $1", [m.id]);
+    await t.query("delete from memberships where id = $1", [m.id]); // client assignments go with it
+    await t.query("delete from sessions where user_id = $1", [m.user_id]);
+    if (!other) await t.query(`update users set email = 'removed-' || id || '@deleted.invalid', status = 'deactivated', password_hash = '!removed',
+      mfa_secret = null, mfa_enabled = false, bank_name = null, bank_account_number = null, bank_account_name = null where id = $1`, [m.user_id]);
+    await audit(u, "delete", "membership", m.id, { details: { name: m.name, role: m.role, email_freed: !other } }, t);
+  });
+  redirect(flash("/app/settings/team", other
+    ? `${m.name} deleted from the team. Their sign-in account is kept because it is also used elsewhere on DPO Copilot.`
+    : `${m.name} deleted from the team. You can invite their email address again.`));
+}
+
 export default async function Member({ params, searchParams }: { params: Promise<{ userId: string }>; searchParams: Promise<Record<string, string>> }) {
   const { userId } = await params;
   const sp = await searchParams;
@@ -121,7 +153,16 @@ export default async function Member({ params, searchParams }: { params: Promise
                 {m.user_id === u.id && <p className="why">You can&apos;t deactivate yourself.</p>}
               </>
             ) : (
-              <form action={setActive}>{h}<input type="hidden" name="op" value="activate" /><Submit className="btn secondary">Reactivate</Submit></form>
+              <>
+                <form action={setActive}>{h}<input type="hidden" name="op" value="activate" /><Submit className="btn secondary">Reactivate</Submit></form>
+                {m.user_id !== u.id && (
+                  <div style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--line, rgba(127,127,127,.25))" }}>
+                    <h3 style={{ marginTop: 0 }}>Delete member</h3>
+                    <p className="meta">Removes {m.name} from the firm for good, so you can invite {m.email} again. Records they worked on keep their name in the history.</p>
+                    <Confirm action={removeMember} title={`Delete ${m.name} permanently?`} body={`They are removed from the firm and their client assignments and open tasks are cleared. Past records keep their name. You can invite ${m.email} again as a new member. This can't be undone.`} label="Delete permanently">{h}</Confirm>
+                  </div>
+                )}
+              </>
             )}
           </section>
         </aside>

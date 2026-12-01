@@ -16,7 +16,9 @@ async function inviteMember(fd: FormData) {
   const u = await requireFirmRole("firm_admin");
   const email = str(fd, "email").toLowerCase(), role = str(fd, "role");
   if (!/^\S+@\S+\.\S+$/.test(email) || !ROLE_LABEL[role]) redirect(flash("/app/settings/team", "Enter an email and choose a role.", "error"));
-  if (await one("select 1 from users where lower(email) = $1", [email])) redirect(flash("/app/settings/team", "This email already has an account.", "error"));
+  const taken = await one<{ status: string; name: string; mine: boolean }>("select m.status, us.name, m.firm_id = $2 as mine from users us left join memberships m on m.user_id = us.id where lower(us.email) = $1", [email, u.firm_id]);
+  if (taken?.mine && taken.status === "deactivated") redirect(flash("/app/settings/team", `${taken.name} is a deactivated member with this email. Open their page to reactivate them, or delete them to invite this email afresh.`, "error"));
+  if (taken) redirect(flash("/app/settings/team", "This email already has an account.", "error"));
   // A new invitation to an address already invited replaces it, so it takes no extra seat.
   const again = await one("select 1 from invitations where firm_id = $1 and email = $2 and client_id is null and status = 'pending' and expires_at > now()", [u.firm_id, email]);
   const block = again ? null : await seatBlock(u.firm_id);
