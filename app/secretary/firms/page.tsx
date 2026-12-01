@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TIERS, TIER_LABEL, TIER_SEATS, isTier, type Tier } from "@/lib/firm-tiers";
 import { requireSecretary, audit, PLAN_LABEL, type Plan } from "@/lib/auth";
@@ -81,11 +82,11 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
       <Flash sp={sp} />
       <div className="cx-hscroll">
       <table className="register sec-firms">
-        <thead><tr><th>Firm</th><th className="num">Active seats</th><th className="num">Clients</th><th>Joined</th><th>Plan</th><th>Solo DPO works with</th><th>Subscription ends</th></tr></thead>
+        <thead><tr><th>Firm</th><th className="num">Team</th><th className="num">Clients</th><th>Joined</th><th>Plan</th><th>Solo DPO works with</th><th>Subscription ends</th></tr></thead>
         <tbody>{firms.map((f) => (
           <tr key={f.id}>
-            <td>{f.name}</td>
-            <td data-label="Active seats" className="num">{f.seats}</td>
+            <td><Link href={`/secretary/firms/${f.id}`}>{f.name}</Link></td>
+            <td data-label="Team" className="num" style={{ whiteSpace: "nowrap" }}>{f.seats} active<div><Link href={`/secretary/firms/${f.id}`} className="small" aria-label={`View ${f.name}'s team`}>View team</Link></div></td>
             <td data-label="Clients" className="num">{f.clients}</td>
             <td data-label="Joined" className="small">{fmtWAT(f.created_at)}</td>
             <td data-label="Plan">
