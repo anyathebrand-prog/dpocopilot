@@ -3,8 +3,10 @@ import { redirect } from "next/navigation";
 import { tierForTeam, seatFree, TIER_LABEL } from "./firm-tiers";
 import { firmTier } from "./subscription";
 import { q, one, tx } from "./db";
-import { hashPassword, verifyPassword, sha256, verifyTotp, newOtp } from "./crypto";
+import { hashPassword, verifyPassword, sha256, verifyTotp, newOtp, newToken } from "./crypto";
 import { createSession, destroySession, getUser, pendingMfaUser, markMfaPassed, audit, clientIp, home, send, trustDevice, deviceTrusted } from "./auth";
+import { cookies } from "next/headers";
+import type { Tx } from "./db";
 import { INSTALL } from "./install";
 import { str, flash } from "./form";
 import { readDoc, linkedinOk, NG_STATES } from "./solo-profile";
@@ -116,6 +118,7 @@ export async function signUp(fd: FormData) {
   if (!validPassword(password)) redirect(flash(back, "Use a password of at least 10 characters.", "error"));
   if (!solo && (!Number.isInteger(team) || team < 1 || team > 10_000)) redirect(flash(back, "Enter how many people will use DPO Copilot in your firm, including you.", "error"));
   if (await one("select 1 from users where lower(email) = $1", [email])) redirect(flash(back, "An account with this email exists. Sign in instead.", "error"));
+  if (!solo) await startFirmSignUp({ email, name, firm, team, passwordHash: hashPassword(password) }, back); // confirms the email first; never returns
   // Solo DPO: professional details, shown to the DPCO they ask to work under.
   let profile: unknown[] | null = null;
   if (solo) {
@@ -131,18 +134,88 @@ export async function signUp(fd: FormData) {
       cert.bytes, cert.mime, cert.name, cv?.bytes ?? null, cv?.mime ?? null, cv?.name ?? null];
   }
   const ids = await tx(async (t) => {
-    const u = await t.query<{ id: string }>("insert into users (name, email, password_hash) values ($1,$2,$3) returning id", [name, email, hashPassword(password)]);
-    const f = await t.query<{ id: string }>("insert into firms (name, created_by, plan, tier) values ($1,$2,$3,$4) returning id", [firm, u.rows[0].id, solo ? "solo" : "firm", solo ? null : tierForTeam(team)]);
+    const { u, f } = await newFirm(t, { name, email, passwordHash: hashPassword(password), firm, plan: "solo", tier: null });
     // A Solo DPO signs their documents: start their signatory and contact details from sign-up (editable on My details).
     if (profile) await t.query("update firms set signatory_name = $2, signatory_title = 'Data Protection Officer', signatory_credentials = $3, email = $4, phone = $5 where id = $1",
       [f.rows[0].id, name, str(fd, "certification").slice(0, 300), email, str(fd, "phone").slice(0, 40)]);
     if (profile) await t.query(`insert into solo_profiles (firm_id, phone, state, years_experience, certification, ndpc_number, linkedin, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name)
       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, [f.rows[0].id, ...profile]);
-    await t.query("insert into memberships (firm_id, user_id, role) values ($1,$2,'firm_admin')", [f.rows[0].id, u.rows[0].id]);
-    await audit({ id: u.rows[0].id, firm_id: f.rows[0].id, role: "firm_admin", kind: "firm" }, "create", "firm", f.rows[0].id, {}, t);
     return u.rows[0].id;
   });
   await createSession(ids, true);
+  redirect("/app");
+}
+
+/** A new firm with its creator as first Firm Admin (the firm's audit trail starts here). */
+async function newFirm(t: Tx, a: { name: string; email: string; passwordHash: string; firm: string; plan: "solo" | "firm"; tier: string | null }) {
+  const u = await t.query<{ id: string }>("insert into users (name, email, password_hash) values ($1,$2,$3) returning id", [a.name, a.email, a.passwordHash]);
+  const f = await t.query<{ id: string }>("insert into firms (name, created_by, plan, tier) values ($1,$2,$3,$4) returning id", [a.firm, u.rows[0].id, a.plan, a.tier]);
+  await t.query("insert into memberships (firm_id, user_id, role) values ($1,$2,'firm_admin')", [f.rows[0].id, u.rows[0].id]);
+  await audit({ id: u.rows[0].id, firm_id: f.rows[0].id, role: "firm_admin", kind: "firm" }, "create", "firm", f.rows[0].id, {}, t);
+  return { u, f };
+}
+
+// ---------- DPCO sign-up: confirm the email with a 6-digit code before the firm is created ----------
+const PENDING = "psu";
+const pendingCookie = async () => (await cookies()).get(PENDING)?.value ?? "";
+
+async function emailSignUpCode(id: string, email: string) {
+  const code = newOtp();
+  await q("update pending_signups set code_hash = $2, code_expires_at = now() + interval '10 minutes', attempts = 0 where id = $1", [id, sha256(`${id}:${code}`)]);
+  await send("email", email, "signup_code", `Your ${INSTALL.name} code to finish creating your firm account is ${code}. It expires in 10 minutes. If you didn't sign up, ignore this email.`);
+}
+
+async function startFirmSignUp(a: { email: string; name: string; firm: string; team: number; passwordHash: string }, back: string) {
+  const recent = (await one<{ n: number }>("select coalesce(sum(sends), 0)::int as n from pending_signups where lower(email) = $1 and created_at > now() - interval '1 hour'", [a.email]))!.n;
+  if (recent >= 6) redirect(flash(back, "Too many sign-up attempts for this email. Try again in an hour.", "error"));
+  await q("delete from pending_signups where lower(email) = $1 or expires_at < now()", [a.email]);
+  const token = newToken();
+  const row = await one<{ id: string }>(`insert into pending_signups (token_hash, email, name, firm, team_size, password_hash, code_hash, code_expires_at, expires_at)
+    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day') returning id`, [sha256(token), a.email, a.name, a.firm, a.team, a.passwordHash]);
+  await emailSignUpCode(row!.id, a.email);
+  (await cookies()).set(PENDING, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
+  redirect("/sign-up/verify");
+}
+
+/** The sign-up this browser started and hasn't finished, if it's still valid. */
+export async function pendingSignUp() {
+  const t = await pendingCookie();
+  return t ? one<{ id: string; email: string; firm: string }>("select id, email, firm from pending_signups where token_hash = $1 and expires_at > now()", [sha256(t)]) : null;
+}
+
+export async function resendSignUpCode() {
+  const p = await pendingSignUp();
+  if (!p) redirect(flash("/sign-up", "That sign-up has expired. Please fill in the form again.", "error"));
+  const sends = (await one<{ sends: number }>("update pending_signups set sends = sends + 1 where id = $1 returning sends", [p.id]))!.sends;
+  if (sends > 6) redirect(flash("/sign-up/verify", "Too many codes sent. Wait an hour, or sign up again later.", "error"));
+  await emailSignUpCode(p.id, p.email);
+  redirect(flash("/sign-up/verify", `We sent a new code to ${p.email}.`));
+}
+
+export async function verifySignUp(fd: FormData) {
+  const t = await pendingCookie();
+  const p = t ? await one("select *, code_expires_at < now() as code_expired from pending_signups where token_hash = $1 and expires_at > now()", [sha256(t)]) : null;
+  if (!p) redirect(flash("/sign-up", "That sign-up has expired. Please fill in the form again.", "error"));
+  const self = "/sign-up/verify", code = str(fd, "code").replace(/[^0-9]/g, "");
+  if (p.code_expired) redirect(flash(self, "That code has expired. Send a new code below.", "error"));
+  if (p.attempts >= 5 || p.code_hash !== sha256(`${p.id}:${code}`)) {
+    await q("update pending_signups set attempts = attempts + 1 where id = $1", [p.id]);
+    redirect(flash(self, p.attempts >= 5 ? "Too many wrong tries for this code. Send a new code below." : "That code didn't match. Check the latest email from us and try again.", "error"));
+  }
+  // Single-firm install: the setup token was checked when the form was sent; a firm created since then closes sign-up.
+  if (INSTALL.singleFirm && (await one("select 1 from firms limit 1"))) redirect(flash("/sign-in", "This workspace is already set up. Sign in, or ask your firm administrator for an invitation.", "error"));
+  if (await one("select 1 from users where lower(email) = $1", [p.email])) {
+    await q("delete from pending_signups where id = $1", [p.id]);
+    redirect(flash("/sign-in", "An account with this email exists. Sign in instead.", "error"));
+  }
+  const userId = await tx(async (x) => {
+    const { u } = await newFirm(x, { name: p.name, email: p.email, passwordHash: p.password_hash, firm: p.firm, plan: "firm", tier: tierForTeam(p.team_size) });
+    await x.query("delete from pending_signups where id = $1", [p.id]);
+    return u.rows[0].id;
+  });
+  (await cookies()).delete(PENDING);
+  await createSession(userId, true); // the code proved the email, so this first session needs no second step
+  if (fd.get("trust") === "on") await trustDevice(userId);
   redirect("/app");
 }
 

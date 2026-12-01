@@ -38,11 +38,19 @@ class S {
 }
 const logText = () => readFileSync(LOG, "utf8");
 const lastMatch = (re) => [...logText().matchAll(new RegExp(re.source, "g"))].pop();
+/** DPCO sign-up confirms the email with a 6-digit code (read from the dev log) before the firm is created. */
+async function signUpFirm(s, fields) {
+  const r = await s.submit("/sign-up", "Create firm", fields);
+  if (!/\/sign-up\/verify/.test(r.loc ?? "")) return r;
+  await new Promise((x) => setTimeout(x, 500));
+  const code = lastMatch(new RegExp(`${fields.email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\] signup_code: .*? is (\\d{6})`))[1];
+  return s.submit("/sign-up/verify", "Create my firm account", { code });
+}
 
 const run = Date.now().toString(36);
 const admin = new S();
 console.log("Firm sign-up and client onboarding");
-let r = await admin.submit("/sign-up", "Create firm", { name: "Adaeze Okafor", email: `ada-${run}@firm.ng`, password: "correct-horse-1", firm: "Lagos Privacy Partners", team_size: "5" });
+let r = await signUpFirm(admin, { name: "Adaeze Okafor", email: `ada-${run}@firm.ng`, password: "correct-horse-1", firm: "Lagos Privacy Partners", team_size: "5" });
 assert.match(r.loc ?? "", /\/app/); ok("sign-up creates firm and lands on /app");
 let p = await admin.get("/app");
 assert.match(p.html, /Add your first client/); ok("empty dashboard");
@@ -145,7 +153,7 @@ assert.match(r.loc, /Add a comment/); ok("rejecting evidence requires a comment"
 
 console.log("Tenant isolation and roles");
 const other = new S();
-await other.submit("/sign-up", "Create firm", { name: "Other Admin", email: `other-${run}@x.ng`, password: "another-pass-1", firm: "Other DPCO", team_size: "3" });
+await signUpFirm(other, { name: "Other Admin", email: `other-${run}@x.ng`, password: "another-pass-1", firm: "Other DPCO", team_size: "3" });
 p = await other.get(C); assert.equal(p.path, "/forbidden"); ok("another firm is denied the client by direct URL");
 p = await other.get(docPath); assert.equal(p.path, "/forbidden");
 const ex2 = await fetch(`${BASE}/export?kind=ropa&client=${clientId}&format=pdf`, { headers: { cookie: other.c() } }); assert.equal(ex2.status, 404); ok("another firm cannot export the client's RoPA");

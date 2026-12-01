@@ -1273,3 +1273,20 @@ create table if not exists trusted_devices (
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
+-- A DPCO firm sign-up waiting for its email to be confirmed with a 6-digit code. The user and firm are created only once
+-- the code is entered; the browser holds a random token (only its hash is stored). Rows expire after a day.
+create table if not exists pending_signups (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique,
+  email text not null,
+  name text not null,
+  firm text not null,
+  team_size int not null,
+  password_hash text not null,
+  code_hash text not null,
+  code_expires_at timestamptz not null,
+  attempts int not null default 0,
+  sends int not null default 1,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
