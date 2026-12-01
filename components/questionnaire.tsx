@@ -3,6 +3,7 @@ import { SECTIONS, missingRequired, type Answers } from "@/lib/questionnaire";
 import { saveSection, completeQuestionnaire } from "@/lib/onboarding";
 import { Field, Hidden } from "./ui";
 import { Submit } from "./client";
+import { LineCountTextarea } from "./line-count";
 
 /** One section per view, numbered; save-and-resume (FR3.2). Shared by firm view (F05) and portal (P02). */
 export function Questionnaire({ answers, s, base, clientId, readOnly, portal, resubmit, updatedByFirm = [] }: {
@@ -53,6 +54,8 @@ export function Questionnaire({ answers, s, base, clientId, readOnly, portal, re
                     )}
                     <input type="file" name={qn.key} accept={(qn.formats ?? ["pdf"]).map((e) => "." + e).join(",")} />
                   </>
+                ) : qn.key === "org_departments" ? (
+                  <LineCountTextarea name={qn.key} defaultValue={Array.isArray(v) ? v.join("\n") : (v as string) ?? ""} noun="department" />
                 ) : qn.type === "textarea" || qn.type === "list" ? (
                   <textarea name={qn.key} defaultValue={Array.isArray(v) ? v.join("\n") : (v as string) ?? ""} />
                 ) : (

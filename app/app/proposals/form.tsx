@@ -5,6 +5,7 @@ import { Submit } from "@/components/client";
 import { saveProposal, invoiceFromProposal } from "./actions";
 import { COUNTRY } from "@/lib/country";
 import { ProposalTotal, ExtraItems } from "@/components/proposal-total";
+import { LineCountTextarea } from "@/components/line-count";
 
 /** The proposal form, empty for a new proposal or filled from an existing one. */
 export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>; name?: string; canInvoice?: boolean }) {
@@ -29,7 +30,7 @@ export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>;
         <Field label="Number of staff"><input type="number" name="staff_count" min={0} defaultValue={p?.staff_count ?? ""} style={{ width: 120 }} /></Field>
         <Field label="Data subjects (approx.)" help="Customers, students, patients…"><input type="number" name="subjects_count" min={0} defaultValue={p?.subjects_count ?? ""} style={{ width: 140 }} /></Field>
       </div>
-      <Field label="Departments and units, one per line" help="One Data Protection Champion each. Sizes the champion network."><textarea name="departments" rows={4} defaultValue={p?.departments ?? ""} placeholder={"Human Resources\nFinance\nICT\nCustomer Service"} /></Field>
+      <Field label="Departments and units, one per line" help="One Data Protection Champion each. Sizes the champion network."><LineCountTextarea name="departments" rows={4} defaultValue={p?.departments ?? ""} placeholder={"Human Resources\nFinance\nICT\nCustomer Service"} noun="department or unit" plural="departments and units" extra="Data Protection Champion" /></Field>
 
       <h3 id="about-client">About the client <span className="meta" style={{ fontWeight: 400, fontSize: "0.8em" }}>(optional)</span></h3>
       <p className="meta" style={{ marginTop: 0 }}>Add the client&apos;s company profile and website, and we&apos;ll draft an &quot;About the client&quot; section for the proposal from them, and fill in the sector, departments and staff numbers if you left them blank.</p>
