@@ -1127,6 +1127,7 @@ alter table assessments add column if not exists client_signed_name text;
 alter table assessments add column if not exists client_signed_by uuid references users;
 alter table assessments add column if not exists client_signed_sha text;
 alter table files add column if not exists evidence_item int; -- TPRA: index into the evidence checklist
+alter table files add column if not exists remediation_action_id uuid references remediation_actions; -- documents uploaded with a remediation action's Evidence / comments
 create table if not exists tpra_evidence (
   assessment_id uuid not null references assessments on delete cascade,
   item int not null,
