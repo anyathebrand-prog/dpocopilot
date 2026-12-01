@@ -63,9 +63,11 @@ export async function markMfaPassed() {
   if (t) await q("update sessions set mfa_ok = true where token_hash = $1", [sha256(t)]);
 }
 
-/** NFR3: MFA mandatory for Firm Admin and Secretary. DEV_SKIP_MFA=1 bypasses it outside production only. */
+/** Two-step sign-in is compulsory only for the platform Secretary (founder decision, Dec 2026, replacing NFR3's
+ *  "Firm Admin and Secretary"): firm members, Firm Admins included, sign in with email and password and may turn
+ *  two-step on themselves from Account. DEV_SKIP_MFA=1 bypasses it outside production only. */
 export const mfaRequired = (u: User) =>
-  (u.kind === "secretary" || u.role === "firm_admin") && !u.mfa_enabled && !(process.env.DEV_SKIP_MFA === "1" && process.env.NODE_ENV !== "production");
+  u.kind === "secretary" && !u.mfa_enabled && !(process.env.DEV_SKIP_MFA === "1" && process.env.NODE_ENV !== "production");
 
 export const home = (u: User) => (u.kind === "firm" ? "/app" : u.kind === "contact" ? "/portal" : "/secretary");
 
