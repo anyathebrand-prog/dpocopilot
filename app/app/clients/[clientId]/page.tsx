@@ -6,6 +6,7 @@ import { progress } from "@/lib/questionnaire";
 import { answersOf } from "@/lib/data";
 import { Flash, Deadline, Chip } from "@/components/ui";
 import { Countdown } from "@/components/client";
+import { SemiAnnualForm } from "@/components/semi-annual-form";
 
 export default async function Overview({ params, searchParams }: { params: Promise<{ clientId: string }>; searchParams: Promise<Record<string, string>> }) {
   const { clientId } = await params;
@@ -47,6 +48,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
           <Link className="btn" href={next[2]}>{next[1]}</Link>
         </section>
       )}
+      <SemiAnnualForm clientId={clientId} />
       {breaches.map((x) => (
         <div key={x.id} className="banner breach">
           <div className="spread" style={{ flex: 1 }}>

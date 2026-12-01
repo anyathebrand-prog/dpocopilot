@@ -7,6 +7,7 @@ import { reference } from "@/lib/breach";
 import { fmtDate, fmtWAT, todayWAT, carReminderStage } from "@/lib/rules";
 import { Flash, Deadline, Chip, Banner, Bar } from "@/components/ui";
 import { BAND_COLOR, type Band } from "@/lib/car-perf-model";
+import { SemiAnnualForm } from "@/components/semi-annual-form";
 
 export default async function PortalHome({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireContact();
@@ -55,6 +56,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
           <p style={{ margin: "6px 0 0" }}><span className="num" style={{ fontSize: 26, fontWeight: 700 }}>{Number(perf.overall_score).toFixed(1)}</span> <span className="perf-band"><i style={{ background: BAND_COLOR[perf.rating_band as Band] }} />{perf.rating_band}</span> <span className="meta">CAR {perf.car_year}{perf.first_year < perf.car_year ? ` · ${Number(perf.overall_score) - Number(perf.first_score) >= 0 ? "+" : ""}${(Number(perf.overall_score) - Number(perf.first_score)).toFixed(1)} pts since ${perf.first_year}` : ""}</span></p>
         </section>
       )}
+      <SemiAnnualForm clientId={id} />
       <p className="meta">Managed by {u.firm_name}</p>
       {client!.car_filing_due_on && carReminderStage(client!.car_filing_due_on, todayWAT()) !== null && (
         <Banner kind="warn">

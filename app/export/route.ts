@@ -33,6 +33,7 @@ import { proposalHtml, coverLetterHtml } from "@/lib/proposal";
 import { reportCover } from "@/lib/cover-letter";
 import { registerXlsx } from "@/lib/incidents";
 import { incidentReportHtml } from "@/lib/incident-report";
+import { loadSemiAnnual, semiAnnualHtml, halfOf } from "@/lib/semi-annual-report";
 import { loadAuditNotice, auditNoticeHtml } from "@/lib/audit-notice";
 import { loadReadinessLetter, readinessLetterHtml } from "@/lib/readiness-letter";
 import { clientDepartments, workplanFor } from "@/lib/audit-workplan";
@@ -93,7 +94,7 @@ export async function GET(req: Request) {
   const cover = (clientId: string, k: Parameters<typeof reportCover>[1], title: string) => (url.searchParams.get("cover") === "only" ? reportCover(clientId, k, title) : Promise.resolve(""));
 
   // The client's own contacts open the exports of their self-service modules (DPIAs, LIAs, transfers, processors, remediation, training).
-  const SELF_SERVICE = new Set(["lia-readiness", "dpia-readiness", "dpia-report", "assessment", "tpra-request", "tpra-register", "tia-request", "tia-register", "training-plan", "car-tracker", "car-plan"]);
+  const SELF_SERVICE = new Set(["lia-readiness", "dpia-readiness", "dpia-report", "assessment", "tpra-request", "tpra-register", "tia-request", "tia-register", "training-plan", "car-tracker", "car-plan", "semi-annual"]);
   const canSeeClient = async (clientId: string) =>
     u.kind === "firm" ? !!(await one(`select 1 from clients c where c.id = $3 and ${clientScope(u)}`, [...scopeArgs(u), clientId]))
       : u.kind === "contact" && u.client_id === clientId && SELF_SERVICE.has(kind ?? "");
@@ -324,6 +325,12 @@ export async function GET(req: Request) {
   const client = await one("select name, car_audit_year from clients where id = $1", [clientId]);
   const stamp = `<p class="meta">${esc(client!.name)} · exported ${fmtWAT(new Date())} by ${esc(u.name)}</p>`;
 
+  if (kind === "semi-annual") { // DPO Semi-Annual Report for one half-year, filled from the client's records
+    const p = halfOf(url.searchParams.get("period"));
+    const r = semiAnnualHtml(await loadSemiAnnual(clientId, p, { submittedTo: (url.searchParams.get("to") ?? "").slice(0, 120) }));
+    await audit(u, "export", "semi_annual_report", clientId, { client_id: clientId, details: { format, period: p.key } });
+    return page(r.title, r.body, format, slug(r.title), r.css);
+  }
   if (kind === "tia-request") { // Transfer Readiness Document for all of the client's transfers
     const ans = await answersOf(clientId);
     const r = tiaRequestHtml({ org: String(ans.org_legal_name || client!.name), by: u.name, countries: list(ans.transfer_countries) });
