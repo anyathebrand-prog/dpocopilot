@@ -12,6 +12,8 @@ export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>;
   return (
     <form action={saveProposal} className="panel" style={{ maxWidth: 920 }}>
       {p && <Hidden values={{ id: p.id }} />}
+      {/* Enter in a field saves, rather than triggering "Draft from profile and website" (the first visible button). */}
+      <button type="submit" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }}>Save</button>
       <h3 style={{ marginTop: 0 }}>Client</h3>
       <Field label="Name of the client" required><input name="client_name" required defaultValue={p?.client_name ?? name ?? ""} /></Field>
       <Field label="Address" required><textarea name="address" rows={2} required defaultValue={p?.address ?? ""} /></Field>
@@ -28,6 +30,20 @@ export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>;
         <Field label="Data subjects (approx.)" help="Customers, students, patients…"><input type="number" name="subjects_count" min={0} defaultValue={p?.subjects_count ?? ""} style={{ width: 140 }} /></Field>
       </div>
       <Field label="Departments and units, one per line" help="One Data Protection Champion each. Sizes the champion network."><textarea name="departments" rows={4} defaultValue={p?.departments ?? ""} placeholder={"Human Resources\nFinance\nICT\nCustomer Service"} /></Field>
+
+      <h3 id="about-client">About the client <span className="meta" style={{ fontWeight: 400, fontSize: "0.8em" }}>(optional)</span></h3>
+      <p className="meta" style={{ marginTop: 0 }}>Add the client&apos;s company profile and website, and we&apos;ll draft an &quot;About the client&quot; section for the proposal from them, and fill in the sector, departments and staff numbers if you left them blank.</p>
+      <div className="row" style={{ alignItems: "flex-start" }}>
+        <Field label="Company website"><input name="client_website" inputMode="url" defaultValue={p?.client_website ?? ""} placeholder="www.example.com" /></Field>
+        <Field label="Company profile" help="PDF, Word (.docx) or text, up to 10 MB. Only its text is kept, for drafting.">
+          {p?.profile_name && <span style={{ display: "block", marginBottom: 6 }} className="small">{p.profile_name} <label className="check" style={{ display: "inline-flex" }}><input type="checkbox" name="remove_profile" />Remove</label></span>}
+          <input type="file" name="profile" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" />
+        </Field>
+      </div>
+      <Field label={`About ${p?.client_name ?? "the client"}`} help="Appears in the proposal's Executive Summary. Check any drafted text against the client's own material before sending.">
+        <textarea name="client_overview" rows={6} maxLength={6000} defaultValue={p?.client_overview ?? ""} placeholder="What the organisation does, who it serves, where it operates, and how it handles personal data." />
+      </Field>
+      <div style={{ marginBottom: 20 }}><button className="btn secondary" name="draft_overview" value="1">{p?.client_overview ? "Redraft from profile and website" : "Draft from profile and website"}</button></div>
 
       <h3>Branding</h3>
       <div className="row" style={{ alignItems: "flex-end" }}>

@@ -775,6 +775,12 @@ alter table proposals add column if not exists tier text;
 alter table proposals add column if not exists accountable_title text;
 alter table proposals add column if not exists duration_months int;
 alter table proposals add column if not exists fin jsonb not null default '{}';
+-- The client's company profile (its text only, for drafting) and website, and the "About the client" overview drafted from them.
+alter table proposals add column if not exists client_website text;
+alter table proposals add column if not exists website_text text;
+alter table proposals add column if not exists profile_name text;
+alter table proposals add column if not exists profile_text text;
+alter table proposals add column if not exists client_overview text;
 
 -- Firm RC (CAC registration) number, printed on letterheads.
 alter table firms add column if not exists rc_number text;
