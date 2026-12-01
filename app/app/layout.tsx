@@ -11,7 +11,7 @@ import { INSTALL } from "@/lib/install";
 import { Banner } from "@/components/ui";
 import { subscriptionOf } from "@/lib/subscription";
 import { fmtDate, daysUntil, todayWAT } from "@/lib/rules";
-import { CreditCard } from "lucide-react";
+import { CreditCard, CircleHelp } from "lucide-react";
 
 export default async function FirmLayout({ children }: { children: ReactNode }) {
   const u = await requireFirm();
@@ -45,6 +45,7 @@ export default async function FirmLayout({ children }: { children: ReactNode }) 
             <NavLink href="/app/library"><BookOpen aria-hidden />Library</NavLink>
             <NavLink href="/app/verify"><SearchCheck aria-hidden />NDPC check</NavLink>
             <NavLink href="/app/ask"><MessageSquareText aria-hidden />Ask</NavLink>
+            <NavLink href="/app/help"><CircleHelp aria-hidden />Help</NavLink>
             {isAdmin(u) && u.plan !== "solo" && <NavLink href="/app/import"><Upload aria-hidden />Import</NavLink>}
             {isAdmin(u) && u.plan !== "solo" && <NavLink href="/app/settings/firm"><Building2 aria-hidden />Firm profile</NavLink>}
             {u.plan === "solo" && <NavLink href="/app/settings/me"><Building2 aria-hidden />My details</NavLink>}

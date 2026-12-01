@@ -35,6 +35,7 @@ import { registerXlsx } from "@/lib/incidents";
 import { incidentReportHtml } from "@/lib/incident-report";
 import { loadSemiAnnual, semiAnnualHtml, halfOf } from "@/lib/semi-annual-report";
 import { loadPriorYear, priorYearHtml } from "@/lib/prior-year-report";
+import { GUIDES, guideHtml } from "@/lib/guide";
 import { loadAuditNotice, auditNoticeHtml } from "@/lib/audit-notice";
 import { loadReadinessLetter, readinessLetterHtml } from "@/lib/readiness-letter";
 import { clientDepartments, workplanFor } from "@/lib/audit-workplan";
@@ -198,6 +199,12 @@ export async function GET(req: Request) {
     return page(r.title, r.body, format, slug(r.title), r.css, await cover(dp.client_id, "dpia-report", "Data Protection Impact Assessment Report"));
   }
 
+  if (kind === "guide") { // How DPO Copilot works: the workspace guide (firm users) or the portal guide (everyone signed in)
+    const who = url.searchParams.get("who") === "firm" ? "firm" : "client";
+    if (who === "firm" && u.kind === "contact") return denied();
+    const r = guideHtml(GUIDES[who]);
+    return page(r.title, r.body, format, slug(r.title), r.css);
+  }
   if (kind === "incident-register") { // the client's own register, as Excel; contacts only (it's their internal log)
     if (u.kind !== "contact") return denied();
     const rows = await q<{ number: string; data: Record<string, string> }>("select number, data from incidents where client_id = $1 order by number", [u.client_id]);
