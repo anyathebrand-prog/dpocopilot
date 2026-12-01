@@ -65,7 +65,7 @@ export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>;
       </div>
 
       <h3>Services and fees</h3>
-      <table className="register">
+      <div className="tbl-wrap"><table className="register">
         <thead><tr><th>Service</th><th>Detail (optional)</th><th style={{ textAlign: "right" }}>Fee ({COUNTRY.currency.symbol})</th></tr></thead>
         <tbody>{SERVICES.map((s, i) => (
           <tr key={s}>
@@ -76,7 +76,7 @@ export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>;
         ))}</tbody>
         <ExtraItems initial={(p?.lines ?? []).filter((l: Line) => !(SERVICES as readonly string[]).includes(l.service))} />
         <ProposalTotal vatRate={COUNTRY.vatRate} symbol={COUNTRY.currency.symbol} locale={COUNTRY.locale} />
-      </table>
+      </table></div>
       <Field label="Payment terms"><input name="payment_terms" defaultValue={p?.payment_terms ?? "50% mobilisation on acceptance; 50% on delivery of the final reports."} /></Field>
       <label className="check" style={{ marginTop: 8 }}><input type="checkbox" name="vat" defaultChecked={p ? Number(p.vat_rate) > 0 : true} />Add VAT ({COUNTRY.vatRate}%)</label>
       <Field label="Additional payment notes"><textarea name="notes" rows={2} defaultValue={p?.notes ?? ""} /></Field>

@@ -152,7 +152,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
       <h3>Client contacts</h3>
       <p className="meta">Contacts use the client portal. They only ever see this client&apos;s information.</p>
       {contacts.length > 0 && (
-        <table className="register" style={{ marginBottom: 16 }}>
+        <div className="tbl-wrap" style={{ marginBottom: 16 }}><table className="register">
           <thead><tr><th>Name</th><th>Email</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {contacts.map((c) => (
@@ -174,7 +174,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
       {!ro && (
         <form action={inviteContact} className="panel" style={{ maxWidth: 640 }}>{h}

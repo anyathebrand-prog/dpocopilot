@@ -98,7 +98,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
         <button className="btn secondary">Apply filters</button>
       </form>
       {rows.length === 0 ? <Empty><p>No tasks.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Project / activity / sub-activity</th><th>Client</th><th>Start</th><th>Due</th><th className="num">Professional Fee Payable</th><th>Dates, assignee and status</th></tr></thead>
           <tbody>{rows.map((t) => (
             <tr key={t.id}>
@@ -121,7 +121,7 @@ export default async function Tasks({ searchParams }: { searchParams: Promise<Re
               </td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

@@ -24,10 +24,10 @@ export default async function Publish({ searchParams }: { searchParams: Promise<
       )}
       <h2>History</h2>
       {history.length === 0 ? <Empty><p>Nothing published yet. The initial seed content is version v0-seed.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>When (WAT)</th><th>By</th><th>What changed</th></tr></thead>
           <tbody>{history.map((h) => <tr key={h.id}><td className="num small">{fmtWAT(h.published_at)}</td><td data-label="By">{h.name}</td><td data-label="Changes" className="small">{h.summary}</td></tr>)}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

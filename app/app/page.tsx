@@ -75,7 +75,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <section style={{ marginBottom: 24 }}>
           <h2 style={{ marginTop: 0 }}>Clients you&apos;ve sent proposals to</h2>
           {sent.length === 0 ? <p className="meta">None yet. Once {u.dpco_name ?? "your DPCO"} approves a proposal and you send it, mark it as Sent on the proposal and it appears here.</p> : (
-            <table className="register">
+            <div className="tbl-wrap"><table className="register">
               <thead><tr><th>Client</th><th>Proposal</th><th className="num">Total</th><th>Status</th></tr></thead>
               <tbody>{sent.map((p) => (
                 <tr key={p.id}>
@@ -85,7 +85,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
                   <td data-label="Status" className="small">{p.status === "accepted" ? "Accepted" : p.status === "declined" ? "Declined" : "Sent"}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
         </section>
       )}

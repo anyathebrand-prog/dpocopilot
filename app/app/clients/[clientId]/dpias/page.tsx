@@ -61,7 +61,7 @@ export default async function Dpias({ params, searchParams }: { params: Promise<
           {!client.archived_at && <Link className="btn" href={start}>{year ? `Start a DPIA for ${year}` : "Start DPIA"}</Link>}
         </Empty>
       ) : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>DPIA</th><th className="num">Year</th><th>Processing activities</th><th>Status</th><th className="num">Version</th><th>Highest risk</th><th>Review date</th></tr></thead>
           <tbody>{rows.map((d) => {
             const r = maxRisk(d.body);
@@ -77,7 +77,7 @@ export default async function Dpias({ params, searchParams }: { params: Promise<
               </tr>
             );
           })}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

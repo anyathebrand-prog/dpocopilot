@@ -58,13 +58,13 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
 @media (min-width: 1024px) { .sidebar summary { pointer-events: none; } .sidebar summary .menu-toggle { display: none; } }
 
 /* Client pages: grouped navigation left, record right */
-.client-layout { display: grid; grid-template-columns: 200px 1fr; gap: 32px; }
+.client-layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; }
 .client-nav h4 { font-size: 14px; line-height: 20px; color: var(--ink-500); font-weight: 600; margin: 16px 0 4px; }
 .client-nav a { display: flex; justify-content: space-between; padding: 6px 8px; color: var(--ink-700); text-decoration: none; border-left: 3px solid transparent; font-size: 15px; }
 .client-nav a[aria-current="page"] { background: var(--stamp-50); border-left-color: var(--stamp-700); font-weight: 700; color: var(--ink-900); }
 .client-nav select { display: none; }
 @media (max-width: 1023px) {
-  .client-layout { grid-template-columns: 1fr; gap: 16px; }
+  .client-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .client-nav .links { display: none; }
   .client-nav select { display: block; }
 }
@@ -120,7 +120,8 @@ legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
   .register td[data-label]:not(:first-child)::before { content: attr(data-label) ": "; color: var(--ink-500); font-weight: 400; }
   .register td.num { text-align: left; }
 }
-.scroll { overflow-x: auto; }
+/* Wide tables scroll sideways inside their box instead of spilling past the page. */
+.scroll, .tbl-wrap { overflow-x: auto; max-width: 100%; }
 .empty { background: var(--surface); border: 1px solid var(--line); padding: 32px; text-align: center; color: var(--ink-700); }
 .empty p { margin: 0 auto 12px; }
 

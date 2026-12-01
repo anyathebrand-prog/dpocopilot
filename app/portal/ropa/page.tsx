@@ -24,7 +24,7 @@ export default async function PortalRopa({ searchParams }: { searchParams: Promi
       <Flash sp={sp} />
       <DeptBar base="/portal/ropa" options={options} dept={dept} exportBase={`/export?kind=ropa&client=${u.client_id}`} addHref="/portal/ropa/new" />
       {rows.length === 0 ? <Empty><p>{dept ? <>Nothing recorded for {dept} yet. Use &quot;Add entry for {dept}&quot; above.</> : <>Nothing recorded yet. Add your first processing activity above, or wait for {u.firm_name} to set it up.</>}</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Purpose</th><th>Department</th><th>Lawful basis</th><th>Whose data</th><th>What data</th><th>Shared with</th><th>Sent outside Nigeria</th><th>Kept for</th><th></th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -39,7 +39,7 @@ export default async function PortalRopa({ searchParams }: { searchParams: Promi
               <td><Link className="btn secondary" href={`/portal/ropa/${r.id}`}>Edit</Link></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

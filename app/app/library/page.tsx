@@ -17,7 +17,7 @@ export default async function FirmLibrary({ searchParams }: { searchParams: Prom
     <>
       <PageHead title="Regulatory library" sub="The NDPA, NDPC directives and guidance that Ask answers from. Maintained and published by DPO Copilot." />
       {docs.length === 0 ? <Empty><p>No documents published yet.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Document</th><th>Type</th><th>Version</th><th className="num">Sections</th><th></th></tr></thead>
           <tbody>{docs.map((d) => (
             <tr key={d.id}>
@@ -28,7 +28,7 @@ export default async function FirmLibrary({ searchParams }: { searchParams: Prom
               <td><div className="row" style={{ gap: 6, flexWrap: "wrap" }}><a className="btn secondary" href={exp(d.id, "pdf")} target="_blank">PDF</a><a className="btn secondary" href={exp(d.id, "doc")}>Word</a></div></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {doc && (
         <section className="panel" style={{ marginTop: 16 }}>

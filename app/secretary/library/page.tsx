@@ -11,7 +11,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     <>
       <PageHead title="Regulatory library" sub="Sources for Q&A answers, criteria citations and NDPA mappings." />
       <Flash sp={sp} />
-      <table className="register">
+      <div className="tbl-wrap"><table className="register">
         <thead><tr><th>Document</th><th>Type</th><th>Version</th><th>Status</th><th className="num">Sections</th><th></th></tr></thead>
         <tbody>{docs.map((d) => (
           <tr key={d.id}>
@@ -23,7 +23,7 @@ export default async function Library({ searchParams }: { searchParams: Promise<
             <td>{d.status !== "retired" && <form action={retireDocument}><Hidden values={{ id: d.id }} /><Submit className="btn quiet">{d.status === "draft" ? "Remove draft" : d.retire_pending ? "Keep" : "Retire"}</Submit></form>}</td>
           </tr>
         ))}</tbody>
-      </table>
+      </table></div>
       {open.length > 0 && (
         <section className="panel" style={{ marginTop: 16 }}>
           <h3>Extracted sections</h3>

@@ -62,7 +62,7 @@ export default async function Assessments({ params, searchParams }: { params: Pr
       <p className="meta">{k.intro}</p>
       <Flash sp={sp} />
       {rows.length === 0 ? <Empty><p>No {k.name.toLowerCase()}s yet.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Assessment</th><th className="num">Year</th><th>Activity</th>{RATED.includes(kind as Kind) && <th>Risk</th>}<th>Outcome</th><th>Status</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -74,7 +74,7 @@ export default async function Assessments({ params, searchParams }: { params: Pr
               <td data-label="Status"><Chip status={r.status === "approved" ? "approved" : "draft"} /></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {!client.archived_at && (
         <form action={create} className="panel" style={{ marginTop: 24, maxWidth: 640 }}>

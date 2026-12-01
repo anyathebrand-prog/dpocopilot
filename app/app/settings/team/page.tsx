@@ -50,7 +50,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<Rec
     <>
       <PageHead title="Team" sub={<>{TIER_LABEL[tier]} plan: <b>{limit === null ? `${used} seats in use (unlimited)` : `${used} of ${limit} team seats in use`}</b>, counting active members and pending invitations. <Link href="/subscription">{limit === null ? "Manage plan" : "Change plan"}</Link></>} />
       <Flash sp={sp} />
-      <table className="register">
+      <div className="tbl-wrap"><table className="register">
         <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th className="num">Assigned clients</th></tr></thead>
         <tbody>{members.map((m) => (
           <tr key={m.id}>
@@ -61,7 +61,7 @@ export default async function Team({ searchParams }: { searchParams: Promise<Rec
             <td data-label="Assigned clients" className="num">{m.role === "associate" ? m.clients : "All"}</td>
           </tr>
         ))}</tbody>
-      </table>
+      </table></div>
       {pending.length > 0 && (
         <>
           <h3>Pending invitations</h3>

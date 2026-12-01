@@ -88,9 +88,9 @@ export default async function RiskModel({ searchParams }: { searchParams: Promis
       </form>
       <h2>Version history</h2>
       {hist.length ? (
-        <table className="register"><thead><tr><th>Version</th><th>Saved</th><th>By</th><th>Note</th><th>Weights</th></tr></thead>
+        <div className="tbl-wrap"><table className="register"><thead><tr><th>Version</th><th>Saved</th><th>By</th><th>Note</th><th>Weights</th></tr></thead>
           <tbody>{hist.map((h) => <tr key={h.version}><td className="num">v{h.version}</td><td className="small">{fmtWAT(h.created_at)}</td><td className="small">{h.name}</td><td className="small">{h.note ?? "—"}</td>
-            <td className="small">{DOMAINS.map((d) => `${d.label.split(" ")[0]} ${asModel(h.model).weights[d.key]}%`).join(", ")}</td></tr>)}</tbody></table>
+            <td className="small">{DOMAINS.map((d) => `${d.label.split(" ")[0]} ${asModel(h.model).weights[d.key]}%`).join(", ")}</td></tr>)}</tbody></table></div>
       ) : <p className="meta">No changes yet: the default model applies.</p>}
     </>
   );

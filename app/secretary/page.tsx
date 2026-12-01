@@ -43,18 +43,18 @@ export default async function SecretaryHome() {
             <div className="panel"><div className="meta">Page views</div><b className="num" style={{ fontSize: 24 }}>{v.views.toLocaleString()}</b></div>
           </div>
           <div className="row" style={{ gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-            <table className="register" style={{ flex: 1, minWidth: 220 }}><thead><tr><th>Day</th><th className="num">Visits</th><th className="num">Page views</th></tr></thead>
-              <tbody>{days.map((d) => <tr key={d.d}><td>{d.d}</td><td data-label="Visits" className="num">{d.visits}</td><td data-label="Page views" className="num">{d.views}</td></tr>)}</tbody></table>
-            <table className="register" style={{ flex: 1, minWidth: 220 }}><thead><tr><th>Page</th><th className="num">Views</th></tr></thead>
-              <tbody>{pages.map((r) => <tr key={r.path}><td>{r.path}</td><td data-label="Views" className="num">{r.views}</td></tr>)}</tbody></table>
-            <table className="register" style={{ flex: 1, minWidth: 220 }}><thead><tr><th>Came from</th><th className="num">Visits</th></tr></thead>
-              <tbody>{sources.map((r) => <tr key={r.source}><td>{r.source}</td><td data-label="Visits" className="num">{r.visits}</td></tr>)}</tbody></table>
+            <div className="tbl-wrap" style={{ flex: 1, minWidth: 220 }}><table className="register"><thead><tr><th>Day</th><th className="num">Visits</th><th className="num">Page views</th></tr></thead>
+              <tbody>{days.map((d) => <tr key={d.d}><td>{d.d}</td><td data-label="Visits" className="num">{d.visits}</td><td data-label="Page views" className="num">{d.views}</td></tr>)}</tbody></table></div>
+            <div className="tbl-wrap" style={{ flex: 1, minWidth: 220 }}><table className="register"><thead><tr><th>Page</th><th className="num">Views</th></tr></thead>
+              <tbody>{pages.map((r) => <tr key={r.path}><td>{r.path}</td><td data-label="Views" className="num">{r.views}</td></tr>)}</tbody></table></div>
+            <div className="tbl-wrap" style={{ flex: 1, minWidth: 220 }}><table className="register"><thead><tr><th>Came from</th><th className="num">Visits</th></tr></thead>
+              <tbody>{sources.map((r) => <tr key={r.source}><td>{r.source}</td><td data-label="Visits" className="num">{r.visits}</td></tr>)}</tbody></table></div>
           </div>
         </>
       )}
       <h2>Website messages</h2>
       {messages.length === 0 ? <p className="meta">None yet. They arrive from the public Contact page, and a copy goes to info@dpocopilot.ng.</p> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Topic</th><th>From</th><th>Message</th><th>Received (WAT)</th></tr></thead>
           <tbody>{messages.map((r) => (
             <tr key={r.id}>
@@ -64,11 +64,11 @@ export default async function SecretaryHome() {
               <td data-label="Received" className="small num">{fmtWAT(r.created_at)}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       <h2>Pilot requests</h2>
       {pilots.length === 0 ? <p className="meta">None yet. They arrive from the public &quot;Request pilot access&quot; form.</p> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Firm</th><th>Contact</th><th>Clients</th><th>Message</th><th>Received (WAT)</th></tr></thead>
           <tbody>{pilots.map((r) => (
             <tr key={r.id}>
@@ -79,7 +79,7 @@ export default async function SecretaryHome() {
               <td data-label="Received" className="small num">{fmtWAT(r.created_at)}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

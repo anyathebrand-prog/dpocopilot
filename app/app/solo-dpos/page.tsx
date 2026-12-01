@@ -122,7 +122,7 @@ export default async function SoloDpos({ searchParams }: { searchParams: Promise
       ))}
       <h2>Working under {u.firm_name}</h2>
       {approved.length === 0 ? <Empty><p>No approved Solo DPOs yet.</p></Empty> : (
-        <table className="register"><thead><tr><th>Solo DPO</th><th>Practice</th><th>Details</th><th>Their share of paid invoices</th></tr></thead>
+        <div className="tbl-wrap"><table className="register"><thead><tr><th>Solo DPO</th><th>Practice</th><th>Details</th><th>Their share of paid invoices</th></tr></thead>
           <tbody>{approved.map((s) => <tr key={s.id}><td>{s.person}<div className="meta">{s.email}</div></td><td data-label="Practice">{s.name}</td><td data-label="Details"><Profile s={s} />
               <details style={{ marginTop: 6 }}><summary className="meta" style={{ cursor: "pointer" }}>Add a client for {s.person}</summary>
                 <form action={addClientFor} style={{ marginTop: 6 }}><Hidden values={{ firm_id: s.id }} />
@@ -131,7 +131,7 @@ export default async function SoloDpos({ searchParams }: { searchParams: Promise
                   <Submit className="btn secondary">Add client</Submit>
                 </form>
               </details></td>
-            <td data-label="Share"><form action={saveShare} className="row"><Hidden values={{ firm_id: s.id }} /><input type="number" name="solo_share_pct" min={0} max={100} step="0.01" defaultValue={Number(s.solo_share_pct ?? 0)} aria-label={`Share for ${s.person}`} style={{ width: 90 }} /> %<Submit className="btn secondary">Save</Submit></form></td></tr>)}</tbody></table>
+            <td data-label="Share"><form action={saveShare} className="row"><Hidden values={{ firm_id: s.id }} /><input type="number" name="solo_share_pct" min={0} max={100} step="0.01" defaultValue={Number(s.solo_share_pct ?? 0)} aria-label={`Share for ${s.person}`} style={{ width: 90 }} /> %<Submit className="btn secondary">Save</Submit></form></td></tr>)}</tbody></table></div>
       )}
     </>
   );

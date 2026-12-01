@@ -85,7 +85,7 @@ export default async function TrainingSession({ params, searchParams }: { params
         <div>
           <h3>Evidence of training</h3>
           {files.length === 0 ? <p className="meta">No evidence attached yet.</p> : (
-            <table className="register">
+            <div className="tbl-wrap"><table className="register">
               <thead><tr><th>File</th><th>Type</th><th>Uploaded</th></tr></thead>
               <tbody>{files.map((f) => (
                 <tr key={f.id}>
@@ -94,7 +94,7 @@ export default async function TrainingSession({ params, searchParams }: { params
                   <td data-label="Uploaded" className="small">{f.uploader}, {fmtWAT(f.created_at)}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
           {!ro && (
             <form action={upload} className="panel" style={{ marginTop: 16 }}>{h}

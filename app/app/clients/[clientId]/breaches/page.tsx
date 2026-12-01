@@ -17,7 +17,7 @@ export default async function Breaches({ params, searchParams }: { params: Promi
       <div className="spread"><h2 style={{ marginTop: 0 }}>Breaches</h2>{!client.archived_at && <Link className="btn" href={`${b}/new`}>Log breach</Link>}</div>
       <Flash sp={sp} />
       {rows.length === 0 ? <Empty><p>No incidents recorded.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Incident</th><th>Reported by</th><th>Aware</th><th>NDPC deadline</th><th>Severity</th><th>Notification</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -29,7 +29,7 @@ export default async function Breaches({ params, searchParams }: { params: Promi
               <td data-label="Notification">{r.notification_required === "yes" ? "Required" : r.notification_required === "no" ? "Not required" : "Not yet known"}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

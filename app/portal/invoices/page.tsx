@@ -29,7 +29,7 @@ export default async function PortalInvoices() {
         </section>
       )}
       {rows.length === 0 ? <Empty><p>No invoices yet.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Invoice</th><th>Date</th><th>Services</th><th className="num">Total</th><th>Status</th><th></th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -41,7 +41,7 @@ export default async function PortalInvoices() {
               <td><div className="row" style={{ gap: 6, flexWrap: "wrap" }}><a className="btn secondary" href={exp(r.id, "pdf")} target="_blank">PDF</a><a className="btn secondary" href={exp(r.id, "doc")}>Word</a></div></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

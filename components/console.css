@@ -255,11 +255,15 @@
 }
 
 /* Horizontal scroll area for wide tables inside dark panels: slim, rounded, panel-coloured scrollbar. */
-.cx .cx-hscroll { overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
-.cx .cx-hscroll::-webkit-scrollbar { height: 8px; }
-.cx .cx-hscroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 999px; }
-.cx .cx-hscroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.35); border-radius: 999px; }
-.cx .cx-hscroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.55); }
+.cx .cx-hscroll { overflow-x: auto; padding-bottom: 6px; }
+/* Every table's box is navy with the table's rounded corners, so the sideways scrollbar sits inside it. */
+.cx .tbl-wrap, .cx .scroll, .cx .cx-hscroll { max-width: 100%; background: var(--cx-navy); border-radius: 18px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
+.cx .tbl-wrap::-webkit-scrollbar, .cx .scroll::-webkit-scrollbar, .cx .cx-hscroll::-webkit-scrollbar { height: 8px; }
+.cx .tbl-wrap::-webkit-scrollbar-track, .cx .scroll::-webkit-scrollbar-track, .cx .cx-hscroll::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 999px; }
+.cx .tbl-wrap::-webkit-scrollbar-thumb, .cx .scroll::-webkit-scrollbar-thumb, .cx .cx-hscroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.35); border-radius: 999px; }
+.cx .tbl-wrap::-webkit-scrollbar-thumb:hover, .cx .scroll::-webkit-scrollbar-thumb:hover, .cx .cx-hscroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.55); }
+/* Controls in a table cell never get wider than the box. */
+.cx .register select, .cx .register input:not([type="checkbox"]):not([type="radio"]) { max-width: min(100%, 280px); }
 
 /* ---------- Third-party risk (TPRA) wizard ---------- */
 .tpra-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }

@@ -42,14 +42,14 @@ export default async function ClientSubscription({ params, searchParams }: { par
       {result === "failed" && <Banner kind="error">The payment failed. You can try again.</Banner>}
       {result === "pending" && <Banner kind="warn">Paystack hasn&apos;t confirmed the payment yet. Refresh this page in a minute.</Banner>}
       <div className="panel" style={{ maxWidth: 560 }}>
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <tbody>
             <tr><td>Client</td><td><b>{client.name}</b></td></tr>
             <tr><td>Size</td><td>{sizeLabel(client.size)}</td></tr>
             <tr><td>{state === "active" ? "Ends on" : "Ended on"}</td><td><b>{fmtDate(ends)}</b>{state === "grace" ? " · portal read-only" : state === "locked" ? " · portal paused" : ""}</td></tr>
             {fee > 0 && <tr><td>Renewal for a year</td><td className="num"><b>{money(fee)}</b> <span className="meta">· runs to {fmtDate(nextEnd(ends, today))}</span></td></tr>}
           </tbody>
-        </table>
+        </table></div>
         {fee > 0 && can ? <form action={renew} style={{ marginTop: 12 }}><Hidden values={{ client_id: clientId }} /><Submit>Renew for {money(fee)} with Paystack</Submit></form>
           : <p className="meta" style={{ marginTop: 12 }}>{!fee ? "No renewal fee is set for this size; DPO Copilot renews it." : "A Firm Admin or Lead Consultant can renew this subscription."}</p>}
       </div>

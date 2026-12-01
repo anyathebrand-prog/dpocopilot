@@ -84,7 +84,7 @@ export default async function AuditNotices({ searchParams }: { searchParams: Pro
         <>
           <div className="spread"><h3>Letters for {year}</h3>
             {unsent > 0 && <form action={sendNotices}><Hidden values={{ year: String(year) }} /><Submit>Send all unsent ({unsent})</Submit></form>}</div>
-          <table className="register">
+          <div className="tbl-wrap"><table className="register">
             <thead><tr><th>Client</th><th>Reference</th><th>Invoice attached</th><th>Status</th><th></th></tr></thead>
             <tbody>{notices.map((n) => (
               <tr key={n.id}>
@@ -98,7 +98,7 @@ export default async function AuditNotices({ searchParams }: { searchParams: Pro
                 </div></td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </>
       )}
 
@@ -106,7 +106,7 @@ export default async function AuditNotices({ searchParams }: { searchParams: Pro
         <Hidden values={{ year: String(year) }} />
         <h3 style={{ marginTop: 0 }}>Generate Compliance Audit Notification Letters · {year}</h3>
         {clients.length === 0 ? <Empty><p>No active clients.</p></Empty> : (
-          <table className="register">
+          <div className="tbl-wrap"><table className="register">
             <thead><tr><th>Client</th><th>Attach invoice</th></tr></thead>
             <tbody>{clients.map((c) => {
               const mine = invoices.filter((i) => i.client_id === c.id), current = byClient[c.id]?.invoice_id ?? mine.find((i) => i.status === "unpaid")?.id ?? "";
@@ -122,7 +122,7 @@ export default async function AuditNotices({ searchParams }: { searchParams: Pro
                 </tr>
               );
             })}</tbody>
-          </table>
+          </table></div>
         )}
         {clients.length > 0 && <div style={{ marginTop: 12 }}><Submit>Generate Compliance Audit Notification Letter{clients.length > 1 ? "s" : ""}</Submit></div>}
       </form>

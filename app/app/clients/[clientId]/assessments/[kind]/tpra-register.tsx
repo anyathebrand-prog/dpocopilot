@@ -51,7 +51,7 @@ export default async function TpraRegister({ clientId, sp }: { clientId: string;
         <button className="btn secondary">Filter</button>{(sp.rating || sp.status) && <Link href={b} className="btn quiet">Clear</Link>}
       </form>
       {shown.length === 0 ? <Empty><p>{rows.length ? "No processors match the filter." : "No processors in the register yet."}</p>{!rows.length && unassessed > 0 && <p className="meta">{unassessed} RoPA activit{unassessed === 1 ? "y names" : "ies name"} recipients: add each processor below.</p>}</Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Processor</th><th>Service</th><th>Hosting</th><th>Rating</th><th>DPA</th><th>Next review</th><th>Status</th></tr></thead>
           <tbody>{shown.map((r) => (
             <tr key={r.id}>
@@ -64,7 +64,7 @@ export default async function TpraRegister({ clientId, sp }: { clientId: string;
               <td data-label="Status"><Chip status={st(r) === "signed" ? "client_signed_off" : st(r) === "approved" ? "awaiting_client_signoff" : "draft"} /></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {!client.archived_at && (
         <div className="row" style={{ alignItems: "flex-start", gap: 16, marginTop: 24 }}>

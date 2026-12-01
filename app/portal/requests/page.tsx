@@ -129,7 +129,7 @@ export default async function VerifyRequests({ searchParams }: { searchParams: P
       {done.length > 0 && (
         <>
           <h2 style={{ fontSize: 18 }}>Completed requests</h2>
-          <table className="register">
+          <div className="tbl-wrap"><table className="register">
             <thead><tr><th>Requester</th><th>Request</th><th>Department</th><th>Completed</th><th>Evidence sent</th></tr></thead>
             <tbody>{done.map((d) => (
               <tr key={d.id}>
@@ -140,7 +140,7 @@ export default async function VerifyRequests({ searchParams }: { searchParams: P
                 <td data-label="Evidence" className="small">{(d.evidence as { id: string; name: string }[]).map((f) => <div key={f.id}><a href={`/files/${f.id}`}>{f.name}</a></div>)}</td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         </>
       )}
       <p className="caption" style={{ marginTop: 16 }}>Today is {fmtDate(todayWAT())}. Responses are due within the period set by the NDPA.</p>

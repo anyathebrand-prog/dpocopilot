@@ -82,19 +82,19 @@ export default async function Wallet({ searchParams }: { searchParams: Promise<R
 
       <h2>Withdrawals</h2>
       {w.withdrawals.length === 0 ? <p className="meta">None yet.</p> : (
-        <table className="register"><thead><tr><th>Requested</th><th className="num">Amount</th><th>Status</th></tr></thead>
+        <div className="tbl-wrap"><table className="register"><thead><tr><th>Requested</th><th className="num">Amount</th><th>Status</th></tr></thead>
           <tbody>{w.withdrawals.map((x) => (
             <tr key={x.id}><td className="small">{fmtWAT(x.created_at)}</td><td data-label="Amount" className="num">{money(Number(x.amount))}</td>
               <td data-label="Status">{x.status === "paid" ? `Paid ${fmtWAT(x.decided_at)}` : x.status === "rejected" ? `Rejected: ${x.note ?? ""}` : "Pending"}</td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></div>
       )}
 
       <h2>Earnings</h2>
       {w.entries.length === 0 ? <Empty><p>No earnings yet. They appear when a task assigned to you with a fee is marked done, or a client invoice you share in is paid.</p></Empty> : (
-        <table className="register"><thead><tr><th>Date</th><th>For</th><th>Paid by</th><th className="num">Amount</th></tr></thead>
+        <div className="tbl-wrap"><table className="register"><thead><tr><th>Date</th><th>For</th><th>Paid by</th><th className="num">Amount</th></tr></thead>
           <tbody>{w.entries.map((e) => (
             <tr key={e.id}><td className="small">{fmtWAT(e.created_at)}</td><td data-label="For">{e.description}</td><td data-label="Paid by" className="small">{e.payer}</td><td data-label="Amount" className="num">{money(Number(e.amount))}</td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></div>
       )}
     </>
   );

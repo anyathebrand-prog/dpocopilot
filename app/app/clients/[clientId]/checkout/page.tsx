@@ -40,13 +40,13 @@ export default async function Checkout({ params, searchParams }: { params: Promi
           {result === "failed" && <Banner kind="error">The payment failed. You can try again.</Banner>}
           {result === "pending" && <Banner kind="warn">Paystack hasn&apos;t confirmed the payment yet. Refresh this page in a minute; the invitation is sent as soon as it&apos;s confirmed.</Banner>}
           <div className="panel" style={{ maxWidth: 560 }}>
-            <table className="register">
+            <div className="tbl-wrap"><table className="register">
               <tbody>
                 <tr><td>Client</td><td><b>{client.name}</b></td></tr>
                 <tr><td>Size</td><td>{sizeLabel(client.size)}</td></tr>
                 <tr><td>Client onboarding fee</td><td className="num"><b>{money(Number(client.checkout_amount))}</b></td></tr>
               </tbody>
-            </table>
+            </table></div>
             <p className="meta" style={{ marginTop: 12 }}>
               {contacts.length ? <>The portal invitation to <b>{contacts.map((c) => c.email).join(", ")}</b> is sent once payment is confirmed.</> : "Portal invitations for this client are sent once payment is confirmed."}
             </p>

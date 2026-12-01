@@ -39,7 +39,7 @@ export default async function Ropa({ params, searchParams }: { params: Promise<{
       {rows.length === 0 ? (
         <Empty><p>{dept ? `No ${tab} entries for ${dept} yet. Use "Add entry for ${dept}" above to record its processing activities.` : tab === "proposed" ? "No proposed entries. Complete onboarding to get proposed entries, or add one manually." : tab === "active" ? "No active entries yet. Accept proposed entries or add one." : "Nothing archived."}</p></Empty>
       ) : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Purpose</th><th>Department</th><th>Lawful basis</th><th>Data categories</th><th>Retention</th><th>Transfer</th></tr></thead>
           <tbody>{rows.map((r) => {
             const missing = REQUIRED_ROPA.filter((k) => !r[k]).length;
@@ -56,7 +56,7 @@ export default async function Ropa({ params, searchParams }: { params: Promise<{
               </tr>
             );
           })}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );
