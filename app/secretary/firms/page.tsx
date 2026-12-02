@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TIERS, TIER_LABEL, TIER_SEATS, isTier, type Tier } from "@/lib/firm-tiers";
 import { requireSecretary, audit, PLAN_LABEL, type Plan } from "@/lib/auth";
@@ -79,25 +80,26 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
     <>
       <PageHead title="Firms and plans" sub="Solo DPO: one seat, no team invitations or spreadsheet import. DPCO firms: Starter up to 3 seats, Growth up to 10, Firm unlimited." />
       <Flash sp={sp} />
-      <table className="register">
-        <thead><tr><th>Firm</th><th className="num">Active seats</th><th className="num">Clients</th><th>Joined</th><th>Plan</th><th>Solo DPO works with</th><th>Subscription ends</th></tr></thead>
+      <div className="cx-hscroll">
+      <table className="register sec-firms">
+        <thead><tr><th>Firm</th><th className="num">Team</th><th className="num">Clients</th><th>Joined</th><th>Plan</th><th>Solo DPO works with</th><th>Subscription ends</th></tr></thead>
         <tbody>{firms.map((f) => (
           <tr key={f.id}>
-            <td>{f.name}</td>
-            <td data-label="Active seats" className="num">{f.seats}</td>
+            <td><Link href={`/secretary/firms/${f.id}`}>{f.name}</Link></td>
+            <td data-label="Team" className="num" style={{ whiteSpace: "nowrap" }}>{f.seats} active<div><Link href={`/secretary/firms/${f.id}`} className="small" aria-label={`View ${f.name}'s team`}>View team</Link></div></td>
             <td data-label="Clients" className="num">{f.clients}</td>
             <td data-label="Joined" className="small">{fmtWAT(f.created_at)}</td>
             <td data-label="Plan">
               <form action={setPlan} className="row">
                 <Hidden values={{ firm_id: f.id }} />
-                <select name="plan" defaultValue={f.plan} aria-label={`Plan for ${f.name}`} style={{ width: "auto" }}>{Object.entries(PLAN_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+                <select name="plan" defaultValue={f.plan} aria-label={`Plan for ${f.name}`} style={{ width: "auto", maxWidth: 220 }}>{Object.entries(PLAN_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                 <Submit className="btn secondary">Save</Submit>
               </form>
               {f.plan === "solo" && f.seats > 1 && <div className="meta">Has {f.seats} seats from before; existing members keep access.</div>}
               {f.plan === "firm" && (
                 <form action={setTier} className="row" style={{ marginTop: 6 }}>
                   <Hidden values={{ firm_id: f.id }} />
-                  <select name="tier" defaultValue={f.tier ?? "starter"} aria-label={`DPCO plan for ${f.name}`} style={{ width: "auto" }}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]} ({TIER_SEATS[t] ?? "unlimited"} seats)</option>)}</select>
+                  <select name="tier" defaultValue={f.tier ?? "starter"} aria-label={`DPCO plan for ${f.name}`} style={{ width: "auto", maxWidth: 220 }}>{TIERS.map((t) => <option key={t} value={t}>{TIER_LABEL[t]} ({TIER_SEATS[t] ?? "unlimited"} seats)</option>)}</select>
                   <Submit className="btn secondary">Save</Submit>
                 </form>)}
               {f.plan === "firm" && TIER_SEATS[(f.tier ?? "starter") as Tier] !== null && f.seats > TIER_SEATS[(f.tier ?? "starter") as Tier]! && <div className="meta">Over its seat limit; existing members keep access.</div>}
@@ -105,7 +107,7 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
             <td data-label="Works with">{f.plan !== "solo" ? <span className="meta">—</span> : (
               <form action={setDpco} className="row">
                 <Hidden values={{ firm_id: f.id }} />
-                <select name="dpco_firm_id" defaultValue={f.dpco_firm_id ?? ""} aria-label={`DPCO firm for ${f.name}`} style={{ width: "auto" }}>
+                <select name="dpco_firm_id" defaultValue={f.dpco_firm_id ?? ""} aria-label={`DPCO firm for ${f.name}`} style={{ width: "auto", maxWidth: 220 }}>
                   <option value="">Not chosen yet</option>
                   {firms.filter((d) => d.plan === "firm").map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
                 </select>
@@ -114,13 +116,14 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
             <td data-label="Subscription ends">{f.plan === "solo" ? <span className="meta">Follows its DPCO</span> : (
               <form action={setSubEnd} className="row">
                 <Hidden values={{ firm_id: f.id }} />
-                <input type="date" name="ends" defaultValue={f.sub_ends ?? ""} aria-label={`Subscription end for ${f.name}`} style={{ width: "auto" }} />
+                <input type="date" name="ends" defaultValue={f.sub_ends ?? ""} aria-label={`Subscription end for ${f.name}`} style={{ width: "auto", maxWidth: 220 }} />
                 <Submit className="btn secondary">Save</Submit>
               </form>)}
               {f.plan === "firm" && <form action={demoData} style={{ marginTop: 6 }}><Hidden values={{ firm_id: f.id }} /><Submit className="btn secondary">Fill with demo data</Submit></form>}</td>
           </tr>
         ))}</tbody>
       </table>
+      </div>
     </>
   );
 }

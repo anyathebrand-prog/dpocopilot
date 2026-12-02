@@ -80,7 +80,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
         return rs.length ? (
           <section key={g ?? "none"}>
             <h3>{g ? CAR_CATEGORIES[g] : "Not linked to a checklist item"}</h3>
-            <table className="register">
+            <div className="tbl-wrap"><table className="register">
               <thead><tr><th>Request</th><th>Status</th><th>Due</th><th className="num">Files</th></tr></thead>
               <tbody>{rs.map((r) => (
                 <tr key={r.id}>
@@ -90,7 +90,7 @@ export default async function Evidence({ params, searchParams }: { params: Promi
                   <td data-label="Files" className="num">{r.files}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           </section>
         ) : null;
       })}

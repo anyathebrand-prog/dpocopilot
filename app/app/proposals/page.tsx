@@ -25,7 +25,7 @@ export default async function Proposals({ searchParams }: { searchParams: Promis
       <PageHead title="Proposals" sub="Data protection compliance proposals and service agreements for prospective clients, with a cover letter." />
       <Flash sp={sp} />
       {rows.length === 0 ? <Empty><p>No proposals yet.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Proposal</th><th>Client</th><th>Date</th><th className="num">Total</th><th>Status</th>{canAdd && <th>Action</th>}</tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -38,7 +38,7 @@ export default async function Proposals({ searchParams }: { searchParams: Promis
                 <Link className="btn secondary" href={`/app/clients/new?${new URLSearchParams({ name: r.client_name, sector: r.sector ?? "", subjects: String(r.subjects_count ?? ""), departments: String(units(r.departments).length || ""), contact_name: r.contact_name ?? "", contact_email: r.email ?? "" })}`}>Add client</Link>)}</td>}
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       <details className="group" open={!!sp.new || rows.length === 0} style={{ marginTop: 24 }}>
         <summary>New proposal</summary>

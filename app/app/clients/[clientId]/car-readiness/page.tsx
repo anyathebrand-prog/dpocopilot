@@ -13,6 +13,7 @@ import { str, opt, flash } from "@/lib/form";
 import { Flash, Field, Hidden, Chip, Bar, Banner, Empty } from "@/components/ui";
 import { Submit, Confirm } from "@/components/client";
 import { INSTALL } from "@/lib/install";
+import { storeFile, ACCEPT } from "@/lib/files";
 
 const STATUSES = [["complete", "Complete"], ["in_progress", "In progress"], ["missing", "Missing"], ["not_applicable", "Not applicable"]];
 const RECOMMEND_HINT: Record<string, string> = {
@@ -148,7 +149,28 @@ async function setStatus(fd: FormData) {
   await q("update client_car_items set status = $2, na_reason = $3, recommendation = $5, answer = $6, evidence_notes = $7, is_new = false, updated_by = $4 where id = $1",
     [item.id, status, reason, user.id, opt(fd, "recommendation"), opt(fd, "answer"), opt(fd, "evidence_notes")]);
   await audit(user, "update", "car_item", item.id, { client_id: item.client_id, details: { status, recommendation: !!opt(fd, "recommendation") } });
-  redirect(flash(back, "Checklist updated"));
+  // Upload documents: filed as accepted evidence on this item (one evidence entry per upload), so they count as accepted
+  // evidence here and appear under Evidence. Files are stored first; the entry is created only once at least one is in.
+  const files = fd.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
+  const stored: string[] = [];
+  let err: string | null = null;
+  for (const f of files) {
+    const r = await storeFile(user, { id: item.client_id, firm_id: item.firm_id }, f, null);
+    if ("error" in r) { err = r.error; break; }
+    stored.push(r.id);
+  }
+  if (stored.length) {
+    const title = `CAR ${item.audit_year}: ${item.item_text.length > 140 ? item.item_text.slice(0, 139) + "…" : item.item_text}`;
+    await tx(async (t) => {
+      const e = (await t.query<{ id: string }>("insert into evidence_requests (firm_id, client_id, title, description, car_item_id, status, created_by) values ($1,$2,$3,$4,$5,'accepted',$6) returning id",
+        [item.firm_id, item.client_id, title, opt(fd, "evidence_notes"), item.id, user.id])).rows[0];
+      await t.query("update files set evidence_request_id = $2 where id = any($1)", [stored, e.id]);
+      await audit(user, "create", "evidence_request", e.id, { client_id: item.client_id, details: { car_item_id: item.id, files: stored.length } }, t);
+    });
+  }
+  const up = stored.length ? ` and ${stored.length} document${stored.length === 1 ? "" : "s"} uploaded` : "";
+  if (err) redirect(flash(back, `Checklist updated${up}, but ${err}`, "error"));
+  redirect(flash(back, `Checklist updated${up}`));
 }
 
 async function linkDecision(fd: FormData) {
@@ -191,7 +213,9 @@ export default async function Car({ params, searchParams }: { params: Promise<{ 
   const year = validYear(sp.year) ?? active;
   const years = (await q<{ y: number }>("select distinct audit_year as y from client_car_items where client_id = $1 order by 1 desc", [clientId])).map((r) => r.y);
   const items = await q(`select i.*, (select count(*)::int from evidence_requests e where e.car_item_id = i.id and e.status = 'accepted') as accepted,
-      (select count(*)::int from evidence_requests e where e.car_item_id = i.id and e.status <> 'accepted') as pending
+      (select count(*)::int from evidence_requests e where e.car_item_id = i.id and e.status <> 'accepted') as pending,
+      coalesce((select json_agg(json_build_object('id', f.id, 'name', f.original_name) order by f.created_at) from files f join evidence_requests e on e.id = f.evidence_request_id
+        where e.car_item_id = i.id), '[]') as files
     from client_car_items i where i.client_id = $1 and i.audit_year = $2 and i.category_key <> 'data_processors' order by i.category_key, i.position`, [clientId, year]);
   type It = { category_key: string; status: string; priority: string | null };
   const r = readiness(items as It[]);
@@ -314,6 +338,9 @@ export default async function Car({ params, searchParams }: { params: Promise<{ 
                     <span className="row" style={{ gap: 6 }}>{itemRisk && <Chip status={`risk_${itemRisk}`} />}<Chip status={i.status} /></span>
                   </div>
                   {i.recommendation && ro && <p className="small" style={{ margin: "6px 0 0" }}><b>Recommendation:</b> {i.recommendation}</p>}
+                  {i.files.length > 0 && (
+                    <p className="small" style={{ margin: "6px 0 0" }}><b>Documents:</b> {(i.files as { id: string; name: string }[]).map((f, n) => <span key={f.id}>{n > 0 && " · "}<a href={`/files/${f.id}`}>{f.name}</a></span>)}</p>
+                  )}
                   {s && !ro && (
                     <form action={linkDecision} className="rule-row info" style={{ marginTop: 8 }}>
                       <Hidden values={{ item_id: i.id }} />
@@ -328,6 +355,7 @@ export default async function Car({ params, searchParams }: { params: Promise<{ 
                       <label className="small" style={{ flex: 1, minWidth: 200 }}>Non-Conformity/Observation <input name="na_reason" defaultValue={i.na_reason ?? ""} placeholder="Required when Not applicable" /></label>
                       <label className="small" style={{ flex: "1 1 260px" }}>Answer / facts <input name="answer" defaultValue={i.answer ?? ""} placeholder="Yes, No, or the facts (e.g. a number or name)" /></label>
                       <label className="small" style={{ flex: "1 1 260px" }}>Evidence / documents <input name="evidence_notes" defaultValue={i.evidence_notes ?? ""} placeholder="Documents seen or requested" /></label>
+                      <label className="small" style={{ flex: "1 1 220px" }} title="PDF, Word, Excel, CSV, text or photos. Up to 25 MB each.">Upload documents <input type="file" name="file" multiple accept={ACCEPT} style={{ display: "block" }} /></label>
                       <label className="small" style={{ flexBasis: "100%" }}>Recommendation <span className="meta">(shown to the client and in exports)</span>
                         <textarea name="recommendation" rows={2} defaultValue={i.recommendation ?? ""} placeholder={RECOMMEND_HINT[i.status]} style={{ display: "block" }} />
                       </label>

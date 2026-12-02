@@ -58,7 +58,7 @@ export default async function TiaRegister({ clientId, sp }: { clientId: string; 
         <button className="btn secondary">Filter</button>{(sp.rating || sp.status) && <Link href={b} className="btn quiet">Clear</Link>}
       </form>
       {shown.length === 0 ? <Empty><p>{rows.length ? "No transfers match the filter." : "No transfers in the register yet."}</p>{!rows.length && unassessed > 0 && <p className="meta">{unassessed} RoPA activit{unassessed === 1 ? "y transfers" : "ies transfer"} data outside Nigeria: add each transfer below.</p>}</Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Recipient</th><th>Destination</th><th>Data</th><th>Mechanism</th><th>Inherent</th><th>Residual</th><th>Next review</th><th>Status</th></tr></thead>
           <tbody>{shown.map((x) => (
             <tr key={x.id}>
@@ -72,7 +72,7 @@ export default async function TiaRegister({ clientId, sp }: { clientId: string; 
               <td data-label="Status"><Chip status={st(x) === "signed" ? "client_signed_off" : st(x) === "approved" ? "awaiting_client_signoff" : "draft"} /></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {!client.archived_at && (
         <form action={createTia} className="panel" style={{ marginTop: 24, maxWidth: 640 }}>

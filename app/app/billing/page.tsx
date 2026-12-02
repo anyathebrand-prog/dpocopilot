@@ -51,7 +51,7 @@ export default async function FirmBilling({ searchParams }: { searchParams: Prom
         {STATUSES.map((s) => s === status ? <b key={s}>{s}</b> : <Link key={s} href={`/app/billing?status=${s}`}>{s}</Link>)}
       </nav>
       {rows.length === 0 ? <Empty><p>No invoices here. Choose a client above to create one.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Invoice</th><th>Client</th><th>Date</th><th>Services</th><th className="num">Total</th><th>Status</th><th>Action</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -64,7 +64,7 @@ export default async function FirmBilling({ searchParams }: { searchParams: Prom
               <td data-label="Action">{r.status === "unpaid" && <ConfirmPayment id={r.id} payments={r.payments} action={setInvoiceStatus} back="invoices" />}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

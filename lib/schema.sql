@@ -775,6 +775,12 @@ alter table proposals add column if not exists tier text;
 alter table proposals add column if not exists accountable_title text;
 alter table proposals add column if not exists duration_months int;
 alter table proposals add column if not exists fin jsonb not null default '{}';
+-- The client's company profile (its text only, for drafting) and website, and the "About the client" overview drafted from them.
+alter table proposals add column if not exists client_website text;
+alter table proposals add column if not exists website_text text;
+alter table proposals add column if not exists profile_name text;
+alter table proposals add column if not exists profile_text text;
+alter table proposals add column if not exists client_overview text;
 
 -- Firm RC (CAC registration) number, printed on letterheads.
 alter table firms add column if not exists rc_number text;
@@ -1121,6 +1127,7 @@ alter table assessments add column if not exists client_signed_name text;
 alter table assessments add column if not exists client_signed_by uuid references users;
 alter table assessments add column if not exists client_signed_sha text;
 alter table files add column if not exists evidence_item int; -- TPRA: index into the evidence checklist
+alter table files add column if not exists remediation_action_id uuid references remediation_actions; -- documents uploaded with a remediation action's Evidence / comments
 create table if not exists tpra_evidence (
   assessment_id uuid not null references assessments on delete cascade,
   item int not null,
@@ -1248,3 +1255,49 @@ create table if not exists contact_messages (
   message text not null,
   created_at timestamptz not null default now()
 );
+
+-- Two-step sign-in by email: a Firm Admin without an authenticator app gets a 6-digit code by email after their password.
+create table if not exists login_codes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users on delete cascade,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  attempts int not null default 0,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists login_codes_user on login_codes (user_id, created_at desc);
+-- "Trust this device for 30 days": the browser holds a random token; only its hash is stored.
+create table if not exists trusted_devices (
+  token_hash text primary key,
+  user_id uuid not null references users on delete cascade,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+-- A DPCO firm sign-up waiting for its email to be confirmed with a 6-digit code. The user and firm are created only once
+-- the code is entered; the browser holds a random token (only its hash is stored). Rows expire after a day.
+create table if not exists pending_signups (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique,
+  email text not null,
+  name text not null,
+  firm text not null,
+  team_size int not null,
+  password_hash text not null,
+  code_hash text not null,
+  code_expires_at timestamptz not null,
+  attempts int not null default 0,
+  sends int not null default 1,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+-- Solo DPO sign-ups wait for the email code too, with their professional details and uploaded certificate and CV.
+alter table pending_signups add column if not exists plan text not null default 'firm' check (plan in ('firm','solo'));
+alter table pending_signups alter column team_size drop not null;
+alter table pending_signups add column if not exists solo jsonb; -- phone, state, years_experience, certification, linkedin
+alter table pending_signups add column if not exists cert_file bytea;
+alter table pending_signups add column if not exists cert_mime text;
+alter table pending_signups add column if not exists cert_name text;
+alter table pending_signups add column if not exists cv_file bytea;
+alter table pending_signups add column if not exists cv_mime text;
+alter table pending_signups add column if not exists cv_name text;

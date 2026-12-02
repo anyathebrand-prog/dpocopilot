@@ -74,7 +74,7 @@ export default async function Documents({ params, searchParams }: { params: Prom
         </form>
       )}
       {rows.length === 0 ? <Empty><p>Generate your first policy from the client&apos;s data map.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Document</th><th>Status</th><th className="num">Version</th><th>NDPA provisions</th></tr></thead>
           <tbody>{rows.map((d) => (
             <tr key={d.id}>
@@ -84,7 +84,7 @@ export default async function Documents({ params, searchParams }: { params: Prom
               <td data-label="NDPA" className="small">{d.ndpa_refs}{d.reference_tags && <div className="meta">Also: {d.reference_tags}</div>}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

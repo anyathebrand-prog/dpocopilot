@@ -53,15 +53,15 @@ export default async function Payouts({ searchParams }: { searchParams: Promise<
       ))}
       <h2>Balances owed</h2>
       {owed.length === 0 ? <Empty><p>Nobody has earned anything from your firm yet.</p></Empty> : (
-        <table className="register"><thead><tr><th>Person</th><th className="num">Available to withdraw</th></tr></thead>
-          <tbody>{owed.map((o) => <tr key={o.name}><td>{o.name}</td><td data-label="Available" className="num">{money(o.balance)}</td></tr>)}</tbody></table>
+        <div className="tbl-wrap"><table className="register"><thead><tr><th>Person</th><th className="num">Available to withdraw</th></tr></thead>
+          <tbody>{owed.map((o) => <tr key={o.name}><td>{o.name}</td><td data-label="Available" className="num">{money(o.balance)}</td></tr>)}</tbody></table></div>
       )}
       <h2>History</h2>
       {rows.filter((r) => r.status !== "pending").length === 0 ? <p className="meta">Nothing paid yet.</p> : (
-        <table className="register"><thead><tr><th>Person</th><th className="num">Amount</th><th>Status</th></tr></thead>
+        <div className="tbl-wrap"><table className="register"><thead><tr><th>Person</th><th className="num">Amount</th><th>Status</th></tr></thead>
           <tbody>{rows.filter((r) => r.status !== "pending").map((w) => (
             <tr key={w.id}><td>{w.name}</td><td data-label="Amount" className="num">{money(Number(w.amount))}</td><td data-label="Status" className="small">{w.status === "paid" ? `Paid ${fmtWAT(w.decided_at)}` : `Rejected: ${w.note}`}</td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></div>
       )}
     </>
   );

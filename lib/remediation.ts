@@ -9,7 +9,10 @@ import { CAR_CATEGORIES, remediationDue, trackerStatus, todayWAT, fmtDate, type 
 export type Action = {
   id: string; audit_part: string; control_area: string; non_conformity: string; recommendation: string; priority: string;
   owner: string | null; target_date: string | null; status: string; evidence: string | null; date_closed: string | null;
+  files?: { id: string; name: string }[]; // documents uploaded with the action's evidence
 };
+/** The Evidence / comments text with the names of the documents uploaded for it, for the exports. */
+export const evidenceText = (r: Action) => [r.evidence, r.files?.length ? `Files: ${r.files.map((f) => f.name).join(", ")}` : ""].filter(Boolean).join(" · ");
 const OTHER_PART = "Other findings and observations";
 const RISK_ORDER = "hml";
 
@@ -43,7 +46,8 @@ export async function buildTracker(clientId: string, year: number, userId: strin
 }
 
 export const loadTracker = (clientId: string, year: number) =>
-  q<Action>("select * from remediation_actions where client_id = $1 and audit_year = $2 order by position", [clientId, year]);
+  q<Action>(`select a.*, coalesce((select json_agg(json_build_object('id', f.id, 'name', f.original_name) order by f.created_at) from files f where f.remediation_action_id = a.id), '[]') as files
+    from remediation_actions a where a.client_id = $1 and a.audit_year = $2 order by a.position`, [clientId, year]);
 
 /** Dashboard figures, as on the template's Dashboard sheet. */
 export function trackerSummary(rows: Action[], today = todayWAT()) {
@@ -81,7 +85,7 @@ export async function trackerXlsx(rows: Action[], o: { org: string; year: number
   h.eachCell((c) => { c.font = { name: "Arial", size: 10, bold: true, color: { argb: "FFFFFFFF" } }; c.fill = fill(NAVY); c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; c.border = border; });
   h.height = 30;
   rows.forEach((r, n) => {
-    const row = tr.addRow([n + 1, r.audit_part, r.control_area, r.non_conformity, r.recommendation, cap(r.priority), r.owner ?? "", asDate(r.target_date), trackerStatus(r, today), r.evidence ?? "", asDate(r.date_closed)]);
+    const row = tr.addRow([n + 1, r.audit_part, r.control_area, r.non_conformity, r.recommendation, cap(r.priority), r.owner ?? "", asDate(r.target_date), trackerStatus(r, today), evidenceText(r), asDate(r.date_closed)]);
     row.eachCell({ includeEmpty: true }, (c, col) => {
       c.font = { name: "Arial", size: 10 }; c.alignment = { vertical: "top", wrapText: true }; c.border = border;
       if (col >= 8) c.fill = fill(YELLOW); // for the client's compliance team to complete
@@ -161,7 +165,7 @@ export function trackerHtml(rows: Action[], o: { org: string; year: number; firm
     <table style="flex:2"><tr><th>Audit Part</th><th>Count</th></tr>${s.byPart.map(([p, n]) => `<tr><td>${esc(p)}</td><td>${n}</td></tr>`).join("")}</table></div>
   <h2>Remediation Tracker</h2>
   ${rows.length ? `<table style="font-size:8.5pt"><tr><th>ID</th><th>Audit Part</th><th>Control Area</th><th>Audit Non-Conformity</th><th>Recommendation</th><th>Priority</th><th>Suggested Owner</th><th>Target Completion Date</th><th>Status</th><th>Evidence / Comments</th><th>Date Closed</th></tr>
-  ${rows.map((r, n) => { const st = trackerStatus(r, today); return `<tr><td>${n + 1}</td><td>${esc(r.audit_part)}</td><td>${esc(r.control_area)}</td><td>${esc(r.non_conformity)}</td><td>${esc(r.recommendation)}</td><td class="r-${r.priority}">${cap(r.priority)}</td><td>${esc(r.owner)}</td><td>${r.target_date ? fmtDate(r.target_date) : ""}</td><td${st === "Overdue" ? ' class="r-high"' : ""}>${st}</td><td>${esc(r.evidence)}</td><td>${r.date_closed ? fmtDate(r.date_closed) : ""}</td></tr>`; }).join("")}</table>`
+  ${rows.map((r, n) => { const st = trackerStatus(r, today); return `<tr><td>${n + 1}</td><td>${esc(r.audit_part)}</td><td>${esc(r.control_area)}</td><td>${esc(r.non_conformity)}</td><td>${esc(r.recommendation)}</td><td class="r-${r.priority}">${cap(r.priority)}</td><td>${esc(r.owner)}</td><td>${r.target_date ? fmtDate(r.target_date) : ""}</td><td${st === "Overdue" ? ' class="r-high"' : ""}>${st}</td><td>${esc(evidenceText(r))}</td><td>${r.date_closed ? fmtDate(r.date_closed) : ""}</td></tr>`; }).join("")}</table>`
     : "<p><b>No remediation actions.</b> All assessed controls are in place.</p>"}
   <p class="note">Priority ratings and suggested owners are defaults based on the audit report; adjust owners to match actual unit responsibilities.</p>
   <h3>Management agreement</h3>

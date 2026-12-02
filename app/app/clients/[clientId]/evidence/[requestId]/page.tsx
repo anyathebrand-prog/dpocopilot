@@ -61,7 +61,7 @@ export default async function EvidenceRequest({ params, searchParams }: { params
           {r.item_text && <p className="meta">Checklist item: {r.item_text}</p>}
           <h3>Files</h3>
           {files.length === 0 ? <p className="meta">Nothing uploaded yet.</p> : (
-            <table className="register">
+            <div className="tbl-wrap"><table className="register">
               <thead><tr><th>File</th><th>Uploaded</th><th>Security scan</th></tr></thead>
               <tbody>{files.map((f) => (
                 <tr key={f.id}>
@@ -70,7 +70,7 @@ export default async function EvidenceRequest({ params, searchParams }: { params
                   <td data-label="Scan">{f.scan_status === "clean" ? "Clean" : "Not scanned (no scanner configured)"}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
           {!ro && r.status !== "accepted" && (
             <form action={uploadEvidence} className="panel" style={{ marginTop: 16 }}>{h}

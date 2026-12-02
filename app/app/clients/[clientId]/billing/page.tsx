@@ -74,7 +74,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
       <p className="meta">Invoices for this client. Outstanding: <b>{outstanding}</b></p>
       <Flash sp={sp} />
       {rows.length === 0 ? <Empty><p>No invoices yet.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Invoice</th><th>Date</th><th>Services</th><th className="num">Total</th><th>Status</th><th></th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -91,7 +91,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
               </div></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {!ro && (
         <form action={create} className="panel" id="new-invoice" style={{ marginTop: 24 }}>
@@ -99,7 +99,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
           <h3 style={{ marginTop: 0 }}>New invoice</h3>
           {prop && <p className="banner ok" role="status">Filled in from proposal <b>{prop.number}</b>. Check the amounts before creating the invoice.</p>}
           <p className="meta">Tick the services to bill and enter each amount in {cc.currency.code} ({cc.name} client).</p>
-          <table className="register">
+          <div className="tbl-wrap"><table className="register">
             <thead><tr><th>Service</th><th>Description (optional)</th><th>Amount ({cc.currency.symbol})</th></tr></thead>
             <tbody>{SERVICES.map((s, i) => (
               <tr key={s}>
@@ -115,7 +115,7 @@ export default async function Billing({ params, searchParams }: { params: Promis
                 <td style={{ textAlign: "right" }}><input name="xa" inputMode="decimal" defaultValue={l.amount} style={{ width: 140, textAlign: "right" }} /></td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
           <div className="row" style={{ alignItems: "flex-end", marginTop: 12 }}>
             <Field label="Invoice date"><input type="date" name="issued_on" defaultValue={todayWAT()} /></Field>
             <Field label="Due date"><input type="date" name="due_on" /></Field>

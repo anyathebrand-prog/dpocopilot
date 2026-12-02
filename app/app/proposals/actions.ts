@@ -9,6 +9,9 @@ import { sizeFor } from "@/lib/client-size";
 import { countryOf } from "@/lib/country";
 import { str, opt, flash } from "@/lib/form";
 import { imageSize } from "@/lib/files";
+import { documentText } from "@/lib/dpia-docs";
+import { websiteUrl, siteText } from "@/lib/site-text";
+import { suggestFromSources } from "@/lib/proposal-research";
 import { PROPOSAL_SECTORS, TIERS, type Fin, proposalHtml, coverLetterHtml, units } from "@/lib/proposal";
 import { htmlToDocx } from "@/lib/docx";
 import { notifyFirm, REVIEWERS } from "@/lib/solo";
@@ -65,9 +68,43 @@ export async function saveProposal(fd: FormData) {
     logo = { data: `data:image/${dim!.type};base64,${buf.toString("base64")}`, w: dim!.w, h: dim!.h };
   } else if (fd.get("remove_logo") === "on") logo = null;
 
-  const vals = [name, address, email, opt(fd, "contact_name"), opt(fd, "contact_title"), sector, primary.toUpperCase(), secondary.toUpperCase(), fd.get("vat") === "on" ? COUNTRY.vatRate : 0,
-    validity ?? 90, opt(fd, "start_on"), opt(fd, "notes"), opt(fd, "payment_terms"), JSON.stringify(lines), opt(fd, "departments"), staff, subjects, tier, opt(fd, "accountable_title"), months ?? 12, JSON.stringify(fin)];
-  const cols = "client_name, address, email, contact_name, contact_title, sector, primary_color, secondary_color, vat_rate, validity_days, start_on, notes, payment_terms, lines, departments, staff_count, subjects_count, tier, accountable_title, duration_months, fin";
+  // About the client: their website and company profile (both optional), and the overview drafted from them.
+  const rawSite = str(fd, "client_website"), website = rawSite ? websiteUrl(rawSite) : null;
+  if (rawSite && !website) fail("Enter the client's website as an address, for example www.example.com.");
+  let profile: { name: string; text: string } | null | undefined; // undefined = keep
+  const pf = fd.get("profile");
+  if (pf instanceof File && pf.size) {
+    const ext = pf.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!["pdf", "docx", "txt"].includes(ext) || pf.size > 10_000_000) fail("The company profile must be a PDF, Word (.docx) or text file under 10 MB.");
+    const text = (await documentText(pf)).trim();
+    if (!text) fail(`We couldn't read any text in ${pf.name}. If it's a scanned PDF, upload a text-based PDF or a Word file.`);
+    profile = { name: pf.name.slice(0, 200), text };
+  } else if (fd.get("remove_profile") === "on") profile = null;
+  // The website is read when its address is new or changed (or on a redraft with nothing read yet).
+  const wantDraft = fd.get("draft_overview") === "1";
+  let site: { title: string; description: string; text: string } | null | undefined, siteNote = ""; // undefined = keep
+  if (!website) site = null;
+  else if (website !== existing?.client_website || (wantDraft && !existing?.website_text)) {
+    try { site = await siteText(website); } catch (e) { site = null; siteNote = ` ${(e as Error).message}`; }
+  }
+  const profileText = profile === undefined ? existing?.profile_text ?? null : profile?.text ?? null;
+  const siteNow = site === undefined ? (existing?.website_text ? JSON.parse(existing.website_text) : null) : site;
+  let overview = opt(fd, "client_overview")?.slice(0, 6000) ?? null, sectorV = sector, deptsV = opt(fd, "departments"), staffV = staff, drafted = "";
+  // Draft when asked, or the first time a profile or website is added to a proposal with no overview yet.
+  if (wantDraft || (!overview && (profile || site))) {
+    const sug = (profileText || siteNow) ? await suggestFromSources(u, { client: name, profile: profileText, site: siteNow }) : null;
+    if (sug) {
+      overview = sug.overview;
+      if (!sectorV && sug.sector) sectorV = sug.sector;
+      if (!deptsV && sug.departments?.length) deptsV = sug.departments.join("\n");
+      if (staffV == null && sug.staff_count) staffV = sug.staff_count;
+      drafted = sug.ai ? ` We drafted "About ${name}" from the company profile and website (AI draft): check it and edit it before sending.` : ` We started "About ${name}" from the profile and website's own text: edit it into your words before sending.`;
+    } else if (wantDraft) drafted = " Add the company profile or a website we can read, then draft again.";
+  }
+
+  const vals = [name, address, email, opt(fd, "contact_name"), opt(fd, "contact_title"), sectorV, primary.toUpperCase(), secondary.toUpperCase(), fd.get("vat") === "on" ? COUNTRY.vatRate : 0,
+    validity ?? 90, opt(fd, "start_on"), opt(fd, "notes"), opt(fd, "payment_terms"), JSON.stringify(lines), deptsV, staffV, subjects, tier, opt(fd, "accountable_title"), months ?? 12, JSON.stringify(fin), website, overview];
+  const cols = "client_name, address, email, contact_name, contact_title, sector, primary_color, secondary_color, vat_rate, validity_days, start_on, notes, payment_terms, lines, departments, staff_count, subjects_count, tier, accountable_title, duration_months, fin, client_website, client_overview";
   let pid: string;
   if (existing) {
     await q(`update proposals set ${cols.split(", ").map((c, i) => `${c} = $${i + 2}`).join(", ")}, updated_at = now() where id = $1`, [existing.id, ...vals]);
@@ -78,10 +115,13 @@ export async function saveProposal(fd: FormData) {
     pid = (await one<{ id: string }>(`insert into proposals (firm_id, number, created_by, ${cols}) values ($1, $2, $3, ${vals.map((_, i) => `$${i + 4}`).join(", ")}) returning id`,
       [u.firm_id, `PRP-${year}-${String(n + 1).padStart(3, "0")}`, u.id, ...vals]))!.id;
   }
+  if (profile !== undefined) await q("update proposals set profile_name = $2, profile_text = $3 where id = $1", [pid, profile?.name ?? null, profile?.text ?? null]);
+  if (site !== undefined) await q("update proposals set website_text = $2 where id = $1", [pid, site ? JSON.stringify(site) : null]);
   if (logo !== undefined) await q("update proposals set logo = $2, logo_w = $3, logo_h = $4 where id = $1", [pid, logo?.data ?? null, logo?.w ?? null, logo?.h ?? null]);
   if (u.plan === "solo") await q("update proposals set review_status = null where id = $1", [pid]); // a Solo DPO's edited proposal needs approval again
   await audit(u, existing ? "update" : "create", "proposal", pid, {});
-  redirect(flash(`/app/proposals/${pid}`, u.plan === "solo" ? (existing ? "Proposal saved. Submit it to your DPCO for approval." : "Proposal created. Submit it to your DPCO for approval.") : existing ? "Proposal saved" : "Proposal created. Download the proposal and cover letter below."));
+  const done = u.plan === "solo" ? (existing ? "Proposal saved. Submit it to your DPCO for approval." : "Proposal created. Submit it to your DPCO for approval.") : existing ? "Proposal saved." : "Proposal created. Download the proposal and cover letter below.";
+  redirect(flash(`/app/proposals/${pid}`, done + drafted + (siteNote ? ` Website not read:${siteNote}` : ""), siteNote && !drafted ? "error" : undefined));
 }
 
 export async function setProposalStatus(fd: FormData) {

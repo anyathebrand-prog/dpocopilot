@@ -33,10 +33,10 @@ export default async function Verify({ searchParams }: { searchParams: Promise<R
         <section key={r.year} style={{ marginTop: 16 }}>
           <h2 style={{ fontSize: 18 }}>{r.year} audit filings <span className="meta" style={{ fontSize: 14 }}>{r.matches.length ? `${r.matches.length} match${r.matches.length === 1 ? "" : "es"}` : "no match"} · {r.total.toLocaleString()} organisations listed</span></h2>
           {r.matches.length > 0 && (
-            <table className="register">
+            <div className="tbl-wrap"><table className="register">
               <thead><tr><th>Organisation (as listed by NDPC)</th><th>NDPC reference</th><th>Match</th></tr></thead>
               <tbody>{r.matches.map((m) => <tr key={m.ref + m.name}><td>{m.name}</td><td data-label="NDPC reference" className="small">{m.ref}</td><td data-label="Match" className="small">{m.exact ? "Exact" : "Similar name"}</td></tr>)}</tbody>
-            </table>
+            </table></div>
           )}
         </section>
       ))}

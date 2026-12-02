@@ -99,7 +99,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
           return rows.length ? (
             <section key={t}>
               <h3>{label}</h3>
-              <table className="register">
+              <div className="tbl-wrap"><table className="register">
                 <tbody>{rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.name}{r.is_sensitive && <span className="chip progress" style={{ marginLeft: 8 }}><TriangleAlert aria-hidden />Sensitive</span>}</td>
@@ -107,7 +107,7 @@ export default async function Inventory({ params, searchParams }: { params: Prom
                     <td style={{ width: 1 }}>{!ro && <form action={archiveItem}>{h}<input type="hidden" name="item_id" value={r.id} /><Submit className="btn quiet">Archive</Submit></form>}</td>
                   </tr>))}
                 </tbody>
-              </table>
+              </table></div>
             </section>
           ) : null;
         })}

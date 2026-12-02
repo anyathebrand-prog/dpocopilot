@@ -64,7 +64,7 @@ export default async function Gaps({ params, searchParams }: { params: Promise<{
       <Flash sp={sp} />
       <p className="meta">{client.gaps_checked_at ? `Last run ${fmtWAT(client.gaps_checked_at)}.` : "Never run."} Rules check lawful basis, DPIAs for sensitive or high-risk processing, retention, required policies, transfer safeguards, overdue evidence, DSAR deadlines and missing CAR items.</p>
       {!client.gaps_checked_at ? <Empty><p>Run your first gap check.</p></Empty> : open.length === 0 ? <Banner kind="ok">No open gaps.</Banner> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Gap</th><th>Severity</th><th>Next action</th><th></th></tr></thead>
           <tbody>{open.map((g) => (
             <tr key={g.id}>
@@ -82,7 +82,7 @@ export default async function Gaps({ params, searchParams }: { params: Promise<{
               )}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {closed.length > 0 && (
         <details style={{ marginTop: 24 }}>

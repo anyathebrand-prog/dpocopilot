@@ -219,7 +219,7 @@ export default async function Dpia({ params, searchParams }: { params: Promise<{
               </fieldset>
               <details style={{ marginTop: 16 }}>
                 <summary>Scoring guide (likelihood × impact)</summary>
-                <div className="scroll"><table className="risk-grid" style={{ marginTop: 8 }}>
+                <div style={{ overflowX: "auto" }}><table className="risk-grid" style={{ marginTop: 8 }}>
                   <thead><tr><th>Impact ↓ / Likelihood →</th>{scale.map((l) => <th key={l}>{l}</th>)}</tr></thead>
                   <tbody>{[...scale].reverse().map((i) => <tr key={i}><th>{i}</th>{scale.map((l) => { const s = l * i, lv = riskLevel(s); return <td key={l} className={lv === "Low" ? "" : lv === "Medium" ? "lvl-med" : lv === "High" ? "lvl-high" : "lvl-very"}>{s} {lv}</td>; })}</tr>)}</tbody>
                 </table></div>

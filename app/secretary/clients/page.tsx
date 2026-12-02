@@ -36,7 +36,7 @@ export default async function SecretaryClients({ searchParams }: { searchParams:
       <PageHead title="Client subscriptions" sub="Each client's subscription runs a year from payment. After it ends, their portal is read-only for 7 days, then paused. The DPCO renews through Paystack; you can renew here without a payment." />
       <Flash sp={sp} />
       {rows.length === 0 ? <Empty><p>No clients yet.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Client</th><th>DPCO</th><th>Status</th><th>Ends</th><th>Renew</th></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id}>
@@ -55,7 +55,7 @@ export default async function SecretaryClients({ searchParams }: { searchParams:
               </td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

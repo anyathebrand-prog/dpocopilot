@@ -56,7 +56,7 @@ export default async function TrainingPlan({ params, searchParams }: { params: P
           <section key={k} className="panel" style={{ marginBottom: 12 }}>
             <div className="spread"><h3 style={{ margin: 0 }}>{KINDS.indexOf(k) + 1}. {TRAININGS[k].name}</h3><span className="meta">{TRAININGS[k].audience}</span></div>
             {rs.length === 0 ? <p className="meta" style={{ marginBottom: 0 }}>Not scheduled for {year}.</p> : (
-              <table className="register" style={{ marginTop: 8 }}>
+              <div className="tbl-wrap" style={{ marginTop: 8 }}><table className="register">
                 <thead><tr><th>Date</th><th>Mode / venue</th><th className="num">Participants</th><th>Status</th><th>Evidence</th></tr></thead>
                 <tbody>{rs.map((r) => (
                   <tr key={r.id}>
@@ -67,7 +67,7 @@ export default async function TrainingPlan({ params, searchParams }: { params: P
                     <td data-label="Evidence" className="small">{r.evidence ? `${r.evidence} file${r.evidence === 1 ? "" : "s"}` : r.status === "completed" ? <Link href={`${b}/${r.id}`}>Attach</Link> : "—"}</td>
                   </tr>
                 ))}</tbody>
-              </table>
+              </table></div>
             )}
           </section>
         );

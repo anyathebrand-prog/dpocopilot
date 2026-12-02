@@ -117,6 +117,9 @@ function theme(p: Proposal, firm: any) {
   return { P, S, on, sOn, css, th, head, h, clientLogo, firmLogo, section, callout };
 }
 
+/** Plain text typed in the form (blank lines between paragraphs) as HTML paragraphs. */
+const paras = (text: string) => String(text).split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((t) => `<p>${esc(t).replace(/\n/g, "<br>")}</p>`).join("");
+
 export function proposalHtml(p: Proposal, firm: any) {
   const T = theme(p, firm), m = money(p), f: Fin = p.fin ?? {}, org = esc(p.client_name);
   const issued = String(p.created_at).slice(0, 10), months = p.duration_months ?? 12, accountable = esc(p.accountable_title || "Chief Executive Officer");
@@ -139,7 +142,7 @@ export function proposalHtml(p: Proposal, firm: any) {
     <p style="margin:12px 0 0;color:${T.on}">Organisation-wide implementation of the Nigeria Data Protection Act 2023 and the General Application and Implementation Directive 2025 — governance, a certified Data Protection Officer, a Data Protection Champion network${champions ? ` across ${champions} units` : ""}, certification training and a costed ${months}-month delivery plan.</p></td></tr>
   <tr><td style="background:${T.S};color:${T.sOn};padding:8px"><p style="margin:0;color:${T.sOn}"><b>${org}${p.sector ? ` · ${esc(p.sector)}` : ""}</b></p></td></tr></table>
   <table>
-    <tr><td class="k">Submitted to</td><td>${esc([p.contact_name, p.contact_title].filter(Boolean).join(", ") || `The ${p.accountable_title || "Chief Executive Officer"}`)}, ${org}<br>${esc(p.address).replace(/\n/g, "<br>")}<br>${esc(p.email)}</td></tr>
+    <tr><td class="k">Submitted to</td><td>${esc([p.contact_name, p.contact_title].filter(Boolean).join(", ") || `The ${p.accountable_title || "Chief Executive Officer"}`)}, ${org}<br>${esc(p.address).replace(/\n/g, "<br>")}<br>${esc(p.email)}${p.client_website ? `<br>${esc(String(p.client_website).replace(/^https?:\/\//, "").replace(/\/$/, ""))}` : ""}</td></tr>
     <tr><td class="k">Subject</td><td>NDPA 2023 &amp; GAID 2025 compliance implementation and capacity building</td></tr>
     <tr><td class="k">Prepared by</td><td>${consultant} — Data Protection Compliance<br>NDPC-Licensed Data Protection Compliance Organisation (${lic})</td></tr>
     <tr><td class="k">Reference</td><td>${esc(p.number)}</td></tr>
@@ -166,6 +169,7 @@ export function proposalHtml(p: Proposal, firm: any) {
 <section class="break">
   ${T.section("01", "Executive Summary", `A ${months}-month programme to bring ${org} into demonstrable compliance with the NDPA 2023 and GAID 2025, built around one certified Data Protection Officer and a network of ${champions || "trained"} Data Protection Champions across every department and unit.`)}
   <table><tr>${[["1", "Certified DPO, reporting to the " + accountable], [String(champions || "—"), "Data Protection Champions across departments and units"], [String(months), "Months to registration, audit and first CAR filing"], [millions(m.subtotal), "Programme investment (excl. VAT)"]].map(([n, l]) => `<td style="background:${T.P};color:${T.on};text-align:center;width:25%"><p style="margin:0;color:${T.on};font-size:20pt"><b>${n}</b></p><p style="margin:0;color:${T.on};font-size:8pt">${l.toUpperCase()}</p></td>`).join("")}</tr></table>
+  ${p.client_overview ? `${T.h(2, `About ${org}`)}${paras(p.client_overview)}` : ""}
   ${T.h(2, "The position today")}
   <p>GAID took effect on 19 September 2025. From that date the NDPR 2019 and the NDPR Implementation Framework 2020 ceased to apply, and the NDPA together with GAID became the operative framework. ${tier ? `On its sector and processing volumes, ${org} is expected to fall within the ${tier} band of data controllers and processors of major importance.` : `${org}'s classification as a data controller or processor of major importance will be confirmed during mobilisation.`} Registration with the Nigeria Data Protection Commission, designation of a certified DPO, a documented compliance audit and an annual Compliance Audit Return are not optional: GAID confirms that even processing that attracts an exemption remains bound by the processing principles, lawful basis, DPO designation, breach notification and the data subject rights in Part VI of the Act.</p>
   ${T.h(2, "What we propose")}

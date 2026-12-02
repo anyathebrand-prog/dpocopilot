@@ -81,7 +81,7 @@ const STOP = new Set(["what", "when", "which", "does", "the", "are", "for", "how
 const terms = (s: string) => [...new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)))];
 
 /** A structured suggestion from the model (TPRA gap analysis). Returns null when no model is configured or the reply is not JSON. */
-export async function aiJson<T>(u: User, clientId: string, system: string, prompt: string): Promise<T | null> {
+export async function aiJson<T>(u: User, clientId: string | null, system: string, prompt: string): Promise<T | null> {
   if (!BASE) return null;
   try {
     const text = await chat(system, prompt);

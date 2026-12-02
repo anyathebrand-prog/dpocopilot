@@ -21,7 +21,7 @@ export default async function Dsars({ params, searchParams }: { params: Promise<
         <Link className={`btn ${status === "closed" ? "" : "secondary"}`} href={`${b}?status=closed`}>Closed</Link>
       </nav>
       {rows.length === 0 ? <Empty><p>No {status} requests.</p></Empty> : (
-        <table className="register">
+        <div className="tbl-wrap"><table className="register">
           <thead><tr><th>Requester</th><th>Type</th><th>Received</th><th>Deadline</th><th>Source</th></tr></thead>
           <tbody>{rows.map((d) => (
             <tr key={d.id}>
@@ -32,7 +32,7 @@ export default async function Dsars({ params, searchParams }: { params: Promise<
               <td data-label="Source">{d.source === "portal" ? "Client portal" : "Firm"}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   );

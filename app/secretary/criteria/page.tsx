@@ -14,7 +14,7 @@ export default async function Criteria({ searchParams }: { searchParams: Promise
     <>
       <PageHead title="Major-importance criteria" sub="A client is flagged as likely of major importance when any published criterion is met. Lead Consultants make the final call." />
       <Flash sp={sp} />
-      <table className="register">
+      <div className="tbl-wrap"><table className="register">
         <thead><tr><th>Criterion</th><th>Rule</th><th>Source</th><th>Status</th><th></th></tr></thead>
         <tbody>{rows.map((c) => (
           <tr key={c.id}>
@@ -25,7 +25,7 @@ export default async function Criteria({ searchParams }: { searchParams: Promise
             <td><form action={retireCriterion}><Hidden values={{ id: c.id }} /><Submit className="btn quiet">{c.status === "draft" ? "Remove draft" : c.retire_pending ? "Keep" : "Retire"}</Submit></form></td>
           </tr>
         ))}</tbody>
-      </table>
+      </table></div>
       <form action={addCriterion} className="panel" style={{ marginTop: 32, maxWidth: 640 }}>
         <h3>Add a criterion</h3>
         <Field label="Description" required><input name="description" required /></Field>
