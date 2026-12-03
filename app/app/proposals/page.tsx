@@ -38,7 +38,7 @@ export default async function Proposals({ searchParams }: { searchParams: Promis
               <td data-label="Total" className="num">{naira(money(r as any).total)}</td>
               <td data-label="Status" className="small">{r.status}</td>
               {canAdd && <td data-label="Action">{r.client_id ? <Link href={`/app/clients/${r.client_id}`}>Open client</Link> : (
-                <Link className="btn secondary" href={`/app/clients/new?${new URLSearchParams({ name: r.client_name, sector: r.sector ?? "", subjects: String(r.subjects_count ?? ""), departments: String(units(r.departments).length || ""), contact_name: r.contact_name ?? "", contact_email: r.email ?? "" })}`}>Add client</Link>)}</td>}
+                <Link className="btn secondary" href={`/app/clients/new?${new URLSearchParams({ name: r.client_name, sector: r.sector ?? "", subjects: String(r.subjects_count ?? ""), departments: String(units(r.departments).length || ""), contact_name: r.contact_name ?? "", contact_email: r.email ?? "", website: r.client_website ?? "" })}`}>Add client</Link>)}</td>}
             </tr>
           ))}</tbody>
         </table></div>

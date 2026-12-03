@@ -53,21 +53,26 @@ export function pageText(html: string) {
   return { title, description: desc, text: body.slice(0, MAX_TEXT) };
 }
 
-/** Fetch a public website's home (or given) page as text. Throws a plain-language error the user can act on. */
-export async function siteText(url: string) {
+/** Fetch a public web page's HTML (redirects followed, each hop checked). Throws a plain-language error the user can act on. */
+export async function fetchPage(url: string, agent = "DPOCopilot-ProposalReader/1.0"): Promise<{ html: string; url: string }> {
   let at = url;
   for (let hop = 0; hop <= HOPS; hop++) {
     const u = new URL(at);
     if (!["http:", "https:"].includes(u.protocol)) throw new Error("The website must start with http:// or https://.");
     if (!(await publicHost(u.hostname))) throw new Error(`We couldn't reach ${u.hostname}. Check the website address.`);
-    const res = await fetch(at, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT), headers: { "user-agent": "DPOCopilot-ProposalReader/1.0", accept: "text/html,text/plain" } })
+    const res = await fetch(at, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT), headers: { "user-agent": agent, accept: "text/html,text/plain" } })
       .catch(() => { throw new Error(`We couldn't reach ${u.hostname}. Check the website address.`); });
     if (res.status >= 300 && res.status < 400 && res.headers.get("location")) { at = new URL(res.headers.get("location")!, at).toString(); continue; }
     if (!res.ok) throw new Error(`${u.hostname} answered with an error (${res.status}).`);
     if (!/text\/html|text\/plain/i.test(res.headers.get("content-type") ?? "text/html")) throw new Error(`${u.hostname} didn't return a web page.`);
     const reader = res.body?.getReader(); const parts: Uint8Array[] = []; let size = 0;
     while (reader) { const { done, value } = await reader.read(); if (done) break; parts.push(value); size += value.length; if (size > MAX_BYTES) { await reader.cancel(); break; } }
-    return pageText(new TextDecoder().decode(Buffer.concat(parts)));
+    return { html: new TextDecoder().decode(Buffer.concat(parts)), url: at };
   }
   throw new Error("The website redirected too many times.");
+}
+
+/** Fetch a public website's home (or given) page as text. Throws a plain-language error the user can act on. */
+export async function siteText(url: string) {
+  return pageText((await fetchPage(url)).html);
 }

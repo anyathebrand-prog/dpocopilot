@@ -7,6 +7,8 @@ import { answersOf } from "@/lib/data";
 import { Flash, Deadline, Chip } from "@/components/ui";
 import { Countdown } from "@/components/client";
 import { SemiAnnualForm } from "@/components/semi-annual-form";
+import { WebsiteCheckPanel } from "@/components/website-check";
+import { saveClientWebsite } from "@/app/app/website-check/actions";
 
 export default async function Overview({ params, searchParams }: { params: Promise<{ clientId: string }>; searchParams: Promise<Record<string, string>> }) {
   const { clientId } = await params;
@@ -77,6 +79,7 @@ export default async function Overview({ params, searchParams }: { params: Promi
           <p className="meta">Questionnaire: {qn!.status.replace("_", " ")}, {pct}% answered.</p>
         </section>
       </div>
+      {!client.archived_at && <WebsiteCheckPanel check={client.website_check} website={client.website} action={saveClientWebsite} hidden={{ client_id: clientId, back: b }} who={`${client.name}'s website`} />}
     </>
   );
 }

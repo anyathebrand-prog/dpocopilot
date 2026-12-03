@@ -457,3 +457,10 @@ table.perf-cat td:first-child { white-space: nowrap; }
 .cx .ndpc-flag.ok { background: rgba(110, 231, 160, 0.16); color: #9ff0c0; }
 .cx .ndpc-flag.warn { background: rgba(255, 196, 92, 0.16); color: #ffd58a; }
 .cx .ndpc-flag.bad { background: rgba(255, 120, 120, 0.16); color: #ffb3b3; }
+
+/* Website privacy check on the navy panels */
+.cx .wscheck .ws-list > li { border-top-color: var(--cx-line); }
+.cx .wscheck .ws-pass .ws-mark { background: #22a06b; }
+.cx .wscheck .ws-fail .ws-mark { background: #e5484d; }
+.cx .wscheck .ws-unsure .ws-mark { background: #d39b00; }
+.cx .wscheck .ws-error { color: #ff9b9b; }

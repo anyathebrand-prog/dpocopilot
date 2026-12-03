@@ -38,7 +38,7 @@ const FIRM: Guide = {
     ] },
     { title: "Clients", items: [
       { name: "Add a client", what: "Clients → Add client.", steps: [
-        "Enter the organisation's name, sector, number of data subjects and departments, and the client contact's name and email.",
+        "Enter the organisation's name, sector, number of data subjects and departments, its website (optional) and the client contact's name and email.",
         "The contact is emailed an invitation to the client portal.",
         "If a fee applies, complete the client's checkout before their workspace opens."] },
       { name: "Client overview", what: "The client's home page in your workspace.", steps: [
@@ -46,10 +46,17 @@ const FIRM: Guide = {
         "Active breaches show with their NDPC deadline countdown.",
         "Open gaps, items waiting for approval or client sign-off, overdue tasks and outstanding evidence are listed.",
         "Generate Semi-Annual Report: choose the half-year and who it is submitted to, then PDF or Word. It is filled from the client's records; anything not recorded is left in [brackets] to complete."] },
+      { name: "Website privacy check", what: "On the client overview (and, for your own website, on Firm profile). Checks the client's public website against three rules.", steps: [
+        "Website cookies (GAID Art. 19): the cookie banner must offer both Accept and Reject. Trackers such as Google Analytics or the Meta Pixel with no banner, or a banner with only Accept, Got it or Dismiss, fail.",
+        "Consent screens (NDPA s.26): sign-up and contact forms must not pre-tick consent boxes, bundle the terms with marketing in one box, or record consent in a hidden field.",
+        "Privacy notice before sign-up (NDPA s.27): a privacy notice must be linked from the home and sign-up pages, read clearly, refer to the NDPA 2023, and say who the organisation is, the lawful basis and purposes, who data is shared with, how long it is kept, the data subject's rights, the right to complain to the NDPC, automated decisions and transfers outside Nigeria.",
+        "Each check shows a green tick (Adequate), a red cross (Not adequate) or an amber ? (Check by hand), with what was found.",
+        "The check runs when a website is added or changed; enter a website and select Save and check, or Check again, at any time.",
+        "It reads the public pages only. A banner or form drawn by script after the page loads can't be seen, so anything marked Check by hand needs a look in a browser."] },
       { name: "Client settings", what: "Settings tab on the client.", steps: [
         "Invite more client contacts, send an invitation again, or revoke one.",
         "Choose which team members are assigned to the client.",
-        "Edit the client's details; archive a client to make it read-only."] },
+        "Edit the client's details, including its website; archive a client to make it read-only."] },
     ] },
     { title: "Set up the data map", items: [
       { name: "Onboarding questionnaire", what: "The questions that build the client's data map: organisation details, the DPO, whose data they hold, the types of data, purposes, systems, recipients, transfers, retention and security.", steps: [
@@ -158,7 +165,7 @@ const FIRM: Guide = {
         "Ask: a question answered from the library, with the sources cited. Guidance, not legal advice.",
         "NDPC check: check a prospect against the NDPC's public list of organisations that filed a compliance audit."] },
       { name: "Firm administration", what: "Firm Admins only.", steps: [
-        "Firm profile: name, logo, address, NDPC licence, signatory and contact details printed on every document.",
+        "Firm profile: name, logo, address, NDPC licence, signatory and contact details printed on every document. Your firm's own website gets the same website privacy check as clients' websites.",
         "Team: invite members (Firm Admin, Lead Consultant, Associate), assign clients, set invoice shares, change roles, deactivate, reactivate or delete a deactivated member.",
         "Import: clients and contacts, or a client's RoPA entries, from a spreadsheet (checked before anything is saved).",
         "Risk model: the weights used to score processors; each change is saved as a new version.",
@@ -182,6 +189,9 @@ const CLIENT: Guide = {
       { name: "Compliance score", what: "How your organisation is doing, as a percentage.", steps: [
         "It averages the parts that can be measured: audit readiness (CAR checklist), risks fixed, the action plan, data requests answered on time and breaches reported to the NDPC on time.",
         "It updates as your DPCO records your compliance work."] },
+      { name: "Website privacy check", what: "Checks your website for a cookie Accept and Reject choice (GAID Art. 19), consent screens that aren't pre-ticked, bundled or hidden (NDPA s.26) and a clear, accurate privacy notice before sign-up (NDPA s.27).", steps: [
+        "Enter your website and select Save and check. Each check shows a green tick (Adequate), a red cross (Not adequate) or an amber ? (Check by hand), with what was found.",
+        "Your DPCO sees the same result. Anything marked Check by hand needs a look in a browser."] },
       { name: "To do", what: "What your DPCO is waiting for from you.", steps: [
         "Answer the onboarding questions, review and sign documents, and upload requested evidence. Each item links straight to the page."] },
       { name: "Generate Semi-Annual Report", what: "The DPO Semi-Annual Report under the NDPA 2023 and GAID 2025, filled from your records.", steps: [

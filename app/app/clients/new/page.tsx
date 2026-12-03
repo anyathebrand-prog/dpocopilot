@@ -26,6 +26,7 @@ export default async function NewClient({ searchParams }: { searchParams: Promis
           <select name="country" defaultValue={COUNTRY.code} required>{Object.values(COUNTRIES).map((c) => <option key={c.code} value={c.code}>{c.name} ({c.law.short}, {c.currency.code})</option>)}</select>
         </Field>
         <Field label="Sector"><input name="sector" defaultValue={pre("sector")} list="sectors" /></Field>
+        <Field label="Website" help="Optional. We check it for a cookie Accept and Reject choice, consent screens and a privacy notice; the result shows on the client's overview."><input name="website" defaultValue={pre("website")} placeholder="example.com" inputMode="url" /></Field>
         <datalist id="sectors">{["Financial services", "Health", "Education", "Telecoms", "Government", "Retail or e-commerce", "Technology"].map((s) => <option key={s} value={s} />)}</datalist>
         <div className="row">
           <Field label="Number of data subjects" help="Customers, staff, students, patients… (approximate)." required><input type="number" name="data_subjects_count" defaultValue={pre("subjects")} min={0} inputMode="numeric" required style={{ width: 180 }} /></Field>

@@ -1328,3 +1328,9 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 alter table proposals add column if not exists template_id uuid references proposal_templates on delete set null;
 alter table proposals add column if not exists custom_text text;
+
+-- Website privacy check (cookie Accept/Reject, consent screens, privacy notice) of a client's website and of a DPCO's own;
+-- only the latest result is kept, as JSON (lib/site-privacy.ts WebsiteCheck). Null while a check is running or with no website.
+alter table clients add column if not exists website text;
+alter table clients add column if not exists website_check jsonb;
+alter table firms add column if not exists website_check jsonb;
