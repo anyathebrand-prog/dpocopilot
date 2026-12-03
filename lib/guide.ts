@@ -24,6 +24,10 @@ const FIRM: Guide = {
         "Firm Admin: everything, including the team, firm profile, subscription, payouts, import, risk model and activity log.",
         "Lead Consultant: works on all clients and approves documents, DPIAs and Solo DPO work.",
         "Associate: works on the clients assigned to them; their drafts go to a Lead Consultant or Firm Admin for approval."] },
+      { name: "Creating a DPCO firm account", what: "Only DPCOs on NDPC's list of licensed DPCOs (services.ndpc.gov.ng) can create a firm workspace.", steps: [
+        "Enter your firm's name as it appears on NDPC's list. Ltd or Limited, capitals and punctuation don't matter.",
+        "If the name isn't listed, sign-up stops and shows any listed names that look like it, so you can enter the exact one.",
+        "A firm whose NDPC licence shows Expired can still sign up; renew it with NDPC."] },
       { name: "Subscription", what: "A DPCO firm's workspace opens once the subscription for its team size is paid.", steps: [
         "Firm Admins open Subscription, choose the team size and pay online.",
         "Renewal reminders are emailed before the end date; after it, there is a short grace period before the workspace pauses."] },
@@ -132,7 +136,9 @@ const FIRM: Guide = {
         "Filter by client or assignee. The calendar shows task due dates, breach notification and data subject request deadlines, evidence due dates, DPIA review dates and CAR filing dates.",
         "Generate project plan for a client (PDF or Word)."] },
       { name: "Proposals", what: "Proposals for prospective clients.", steps: [
-        "New proposal: the prospect's details, programme, services and fees, and branding.",
+        "New proposal: pick a template, then the prospect's details, programme, services and fees, and branding.",
+        "Templates: Private company (addressed to management and the Board of Directors) or Government (MDA) (addressed to the Accounting Officer, with procurement and payment terms for MDAs). Both list the Federal Government circulars and directives on data protection that apply.",
+        "Or upload your own template: a past proposal as Word or PDF. We rewrite it for this client, keeping your structure and wording, and put the text in Proposal text for you to check and edit; [[FEES]] marks where the fee table goes. It stays under Your templates for next time; Rewrite from the template redoes the text after you change the details or fees.",
         "Optionally add their website and upload their company profile, then draft the 'About the client' overview from them.",
         "Solo DPOs Submit for approval to their DPCO; DPCO reviewers approve or return it for changes.",
         "Download PDF or Word, email the proposal and cover letter to the prospect, then add them as a client or create an invoice."] },

@@ -11,6 +11,8 @@ import { INSTALL } from "./install";
 import { str, flash } from "./form";
 import { readDoc, linkedinOk, NG_STATES } from "./solo-profile";
 import { signUpOpen } from "./install";
+import { licensedDpcos } from "./ndpc";
+import { matchDpco } from "./ndpc-match";
 
 // Login/MFA throttle: 8 failures per key in a 15-minute window (login_attempts table, shared across restarts and instances).
 async function throttled(key: string) {
@@ -131,7 +133,26 @@ export async function signUp(fd: FormData) {
     if (!cv && !linkedin) redirect(flash(back, "Upload your CV or give your LinkedIn profile.", "error"));
     soloDetails = { phone: str(fd, "phone").slice(0, 40), state: str(fd, "state"), years_experience: years, certification: str(fd, "certification").slice(0, 300), linkedin: linkedin || null, cert, cv: cv || null };
   }
-  await startSignUp({ email, name, firm, team: solo ? null : team, passwordHash: hashPassword(password), solo: soloDetails }, back); // confirms the email first; never returns
+  const ndpc = solo ? null : await dpcoCheck(firm, back);
+  await startSignUp({ email, name, firm, team: solo ? null : team, passwordHash: hashPassword(password), solo: soloDetails, ndpc }, back); // confirms the email first; never returns
+}
+
+type NdpcCheck = { status: "active" | "expired" | "unverified"; name: string | null };
+
+/**
+ * Only DPCOs on NDPC's list of licensed DPCOs can create a firm workspace. A name that isn't listed stops sign-up,
+ * suggesting listed names that look like it. An Expired licence may sign up (flagged to the Secretary), and if NDPC
+ * can't be reached sign-up goes ahead as "unverified". NDPC_DPCO_CHECK=off turns the check off (local testing).
+ */
+async function dpcoCheck(firm: string, back: string): Promise<NdpcCheck> {
+  if (process.env.NDPC_DPCO_CHECK === "off") return { status: "unverified", name: null };
+  let r: ReturnType<typeof matchDpco>;
+  try { r = matchDpco(await licensedDpcos(), firm); }
+  catch (e) { console.error("[ndpc] DPCO sign-up check skipped:", e); return { status: "unverified", name: null }; }
+  if (!r.match) redirect(flash(back, `"${firm.slice(0, 120)}" isn't on NDPC's list of licensed DPCOs (services.ndpc.gov.ng). ` + (r.close.length
+    ? `Did you mean: ${r.close.join("; ")}? Enter your firm's name as NDPC lists it.`
+    : "Enter your firm's name exactly as it appears on your NDPC DPCO licence. Only NDPC-licensed DPCOs can create a firm workspace; a Solo DPO can join under a DPCO instead."), "error"));
+  return { status: /^active$/i.test(r.match.status) ? "active" : "expired", name: r.match.name };
 }
 
 type Doc = { bytes: Buffer; mime: string; name: string };
@@ -156,17 +177,17 @@ async function emailSignUpCode(id: string, email: string) {
   await send("email", email, "signup_code", `Your ${INSTALL.name} code to finish creating your account is ${code}. It expires in 10 minutes. If you didn't sign up, ignore this email.`);
 }
 
-async function startSignUp(a: { email: string; name: string; firm: string; team: number | null; passwordHash: string; solo: SoloDetails | null }, back: string) {
+async function startSignUp(a: { email: string; name: string; firm: string; team: number | null; passwordHash: string; solo: SoloDetails | null; ndpc: NdpcCheck | null }, back: string) {
   const recent = (await one<{ n: number }>("select coalesce(sum(sends), 0)::int as n from pending_signups where lower(email) = $1 and created_at > now() - interval '1 hour'", [a.email]))!.n;
   if (recent >= 6) redirect(flash(back, "Too many sign-up attempts for this email. Try again in an hour.", "error"));
   await q("delete from pending_signups where lower(email) = $1 or expires_at < now()", [a.email]);
   const token = newToken();
   const d = a.solo, row = await one<{ id: string }>(`insert into pending_signups (token_hash, email, name, firm, team_size, password_hash, code_hash, code_expires_at, expires_at,
-      plan, solo, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name)
-    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day', $7,$8,$9,$10,$11,$12,$13,$14) returning id`,
+      plan, solo, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name, ndpc_status, ndpc_name)
+    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day', $7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
     [sha256(token), a.email, a.name, a.firm, a.team, a.passwordHash, d ? "solo" : "firm",
       d ? JSON.stringify({ phone: d.phone, state: d.state, years_experience: d.years_experience, certification: d.certification, linkedin: d.linkedin }) : null,
-      d?.cert.bytes ?? null, d?.cert.mime ?? null, d?.cert.name ?? null, d?.cv?.bytes ?? null, d?.cv?.mime ?? null, d?.cv?.name ?? null]);
+      d?.cert.bytes ?? null, d?.cert.mime ?? null, d?.cert.name ?? null, d?.cv?.bytes ?? null, d?.cv?.mime ?? null, d?.cv?.name ?? null, a.ndpc?.status ?? null, a.ndpc?.name ?? null]);
   await emailSignUpCode(row!.id, a.email);
   (await cookies()).set(PENDING, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
   redirect("/sign-up/verify");
@@ -214,6 +235,7 @@ export async function verifySignUp(fd: FormData) {
       await x.query(`insert into solo_profiles (firm_id, phone, state, years_experience, certification, ndpc_number, linkedin, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name)
         values ($1,$2,$3,$4,$5,null,$6,$7,$8,$9,$10,$11,$12)`, [f.rows[0].id, d.phone, d.state, d.years_experience, d.certification, d.linkedin, p.cert_file, p.cert_mime, p.cert_name, p.cv_file, p.cv_mime, p.cv_name]);
     }
+    if (p.ndpc_status) await x.query("update firms set ndpc_dpco_status = $2, ndpc_dpco_name = $3, ndpc_checked_at = now() where id = $1", [f.rows[0].id, p.ndpc_status, p.ndpc_name]);
     await x.query("delete from pending_signups where id = $1", [p.id]);
     return u.rows[0].id;
   });

@@ -1,4 +1,4 @@
-import { PROPOSAL_SECTORS, TIERS, type Fin } from "@/lib/proposal";
+import { PROPOSAL_SECTORS, TIERS, TEMPLATES, defaultTerms, type Fin } from "@/lib/proposal";
 import { SERVICES, type Line } from "@/lib/invoice";
 import { Field, Hidden } from "@/components/ui";
 import { Submit } from "@/components/client";
@@ -8,14 +8,38 @@ import { ProposalTotal, ExtraItems } from "@/components/proposal-total";
 import { LineCountTextarea } from "@/components/line-count";
 
 /** The proposal form, empty for a new proposal or filled from an existing one. */
-export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>; name?: string; canInvoice?: boolean }) {
+export type Template = { id: string; name: string; file_name: string };
+
+export function ProposalForm({ p, name, canInvoice, templates = [] }: { p?: Record<string, any>; name?: string; canInvoice?: boolean; templates?: Template[] }) {
   const f: Fin = p?.fin ?? {}, lines: Line[] = p?.lines ?? [], line = (s: string) => lines.find((l) => l.service === s);
+  const tsel = p?.template === "custom" && p?.template_id ? `t:${p.template_id}` : p?.template ?? "private";
   return (
     <form action={saveProposal} className="panel" style={{ maxWidth: 920 }}>
       {p && <Hidden values={{ id: p.id }} />}
       {/* Enter in a field saves, rather than triggering "Draft from profile and website" (the first visible button). */}
       <button type="submit" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: -9999, width: 1, height: 1 }}>Save</button>
-      <h3 style={{ marginTop: 0 }}>Client</h3>
+      <h3 style={{ marginTop: 0 }}>Template</h3>
+      <div className="row" style={{ alignItems: "flex-start" }}>
+        <Field label="Proposal template" help="Government (MDA) is addressed to the Accounting Officer, with procurement terms and the Federal Government circulars on data protection.">
+          <select name="template" defaultValue={tsel}>
+            {Object.entries(TEMPLATES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {templates.length > 0 && <optgroup label="Your templates">{templates.map((t) => <option key={t.id} value={`t:${t.id}`}>{t.name}</option>)}</optgroup>}
+          </select>
+        </Field>
+        <Field label="Or upload your own template" help="A past proposal as Word (.docx) or PDF, up to 10 MB. We rewrite it for this client, keeping your structure and wording, and it stays in your templates for next time.">
+          <input type="file" name="template_file" accept=".docx,.pdf,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" />
+        </Field>
+      </div>
+      {p?.template === "custom" && (
+        <>
+          <Field label="Proposal text (from your template)" help={'Edit freely. "# " starts a section heading, "## " a subheading, "- " a bullet; [[FEES]] on its own line is where the fee table from Services and fees goes. Changed the client details, services or fees? Save, then rewrite from the template, or edit the text.'}>
+            <textarea name="custom_text" rows={18} defaultValue={p.custom_text ?? ""} style={{ fontFamily: "inherit" }} />
+          </Field>
+          {p.template_id && <div style={{ marginBottom: 20 }}><button className="btn secondary" name="regenerate" value="1">Rewrite from the template</button> <span className="meta">Replaces the text above.</span></div>}
+        </>
+      )}
+
+      <h3>Client</h3>
       <Field label="Name of the client" required><input name="client_name" required defaultValue={p?.client_name ?? name ?? ""} /></Field>
       <Field label="Address" required><textarea name="address" rows={2} required defaultValue={p?.address ?? ""} /></Field>
       <Field label="Email address of the client" required><input type="email" name="email" required defaultValue={p?.email ?? ""} /></Field>
@@ -77,7 +101,7 @@ export function ProposalForm({ p, name, canInvoice }: { p?: Record<string, any>;
         <ExtraItems initial={(p?.lines ?? []).filter((l: Line) => !(SERVICES as readonly string[]).includes(l.service))} />
         <ProposalTotal vatRate={COUNTRY.vatRate} symbol={COUNTRY.currency.symbol} locale={COUNTRY.locale} />
       </table></div>
-      <Field label="Payment terms"><input name="payment_terms" defaultValue={p?.payment_terms ?? "50% mobilisation on acceptance; 50% on delivery of the final reports."} /></Field>
+      <Field label="Payment terms" help={`Leave blank for the template's standard terms. Private: "${defaultTerms(false)}" Government: certified milestones through the TSA, in line with the Public Procurement Act 2007.`}><input name="payment_terms" defaultValue={p?.payment_terms ?? ""} placeholder="Leave blank for the template's standard terms" /></Field>
       <label className="check" style={{ marginTop: 8 }}><input type="checkbox" name="vat" defaultChecked={p ? Number(p.vat_rate) > 0 : true} />Add VAT ({COUNTRY.vatRate}%)</label>
       <Field label="Additional payment notes"><textarea name="notes" rows={2} defaultValue={p?.notes ?? ""} /></Field>
       <div className="row" style={{ gap: 12 }}><Submit>{p ? "Save proposal" : "Create proposal"}</Submit>{p && canInvoice && <button className="btn secondary" formAction={invoiceFromProposal} formNoValidate>Create invoice</button>}</div>

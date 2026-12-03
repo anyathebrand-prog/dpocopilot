@@ -451,3 +451,9 @@ table.perf-cat td:first-child { white-space: nowrap; }
 .pp-seats { font-size: 13px; color: var(--cx-light-muted); }
 .pp-cur { align-self: flex-start; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; background: rgba(168, 220, 255, 0.12); color: var(--cx-blue); }
 @media (max-width: 560px) { .pp-plans { grid-template-columns: 1fr; } }
+
+/* Secretary Firms and plans: a DPCO's standing on NDPC's list of licensed DPCOs (icon-free text pill; the words carry the meaning). */
+.cx .ndpc-flag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 18px; }
+.cx .ndpc-flag.ok { background: rgba(110, 231, 160, 0.16); color: #9ff0c0; }
+.cx .ndpc-flag.warn { background: rgba(255, 196, 92, 0.16); color: #ffd58a; }
+.cx .ndpc-flag.bad { background: rgba(255, 120, 120, 0.16); color: #ffb3b3; }
