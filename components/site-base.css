@@ -1,6 +1,4 @@
 /* Public-site base, shared by home, pricing, pilot and sign-in: the .bh page wrapper, page theme variables, fonts and the main button. */
-/* Rocpar: exfont.com, "Free for Personal Use". Buy a commercial licence before launch. */
-@font-face { font-family: "Rocpar"; src: url("/fonts/Rocpar.otf") format("opentype"); font-weight: 400; font-display: swap; }
 
 .bh {
   --bg: #0a0a0f; --surface: #111118; --text: #f0f0f5; --text-muted: #8888a8; --accent: #a8dcff; --accent-blue: #3b8fd9; --border: rgba(255, 255, 255, 0.08);

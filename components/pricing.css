@@ -1,5 +1,5 @@
 /* Pricing page (app/(site)/pricing). Brand: navy #0B1F3A (main dark), mint #3DD9B4 (accent), dark teal #0F6B5C (links and
-   icons on light backgrounds). Inter for text, Rocpar for headings, as on the rest of the site. No gradients. */
+   icons on light backgrounds). Inter for text, Bricolage Grotesque / Outfit for headings, as on the rest of the site. No gradients. */
 .bh.pr {
   --navy: #0b1f3a; --navy-2: #13294a; --mint: #3dd9b4; --teal: #0f6b5c; --ink: #0b1f3a; --muted: #4b5567; --line: #e3e8ef; --soft: #f5f7fa;
   color: var(--ink);
@@ -8,7 +8,8 @@
 .pr .pr-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 clamp(4px, 2vw, 24px); }
 .pr .pr-wrap.narrow { max-width: 800px; }
 .pr section { width: 100%; max-width: 1600px; }
-.pr h1, .pr h2 { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; letter-spacing: 0.02em; line-height: 1.2; margin: 0; }
+.pr h1, .pr h2 { font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; margin: 0; }
+.pr h1 { font-family: var(--font-headline); font-weight: 700; letter-spacing: -0.02em; }
 .pr a { color: var(--teal); }
 .pr a:focus-visible, .pr summary:focus-visible, .pr .pr-table-wrap:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; border-radius: 8px; }
 

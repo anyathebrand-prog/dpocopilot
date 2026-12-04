@@ -19,8 +19,8 @@
 /* Pricing tiers */
 .bh .sp-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: 820px; margin-inline: auto; gap: 14px; align-items: stretch; }
 .bh .hp-mod.sp-tier { display: flex; flex-direction: column; min-height: 330px; padding: 30px 26px; }
-.bh .sp-tier h3 { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; font-size: 1.25rem; letter-spacing: 0.03em; margin: 22px 0 6px; }
-.bh .sp-price { font-family: "Rocpar", "Inter", sans-serif; font-size: clamp(1.5rem, 2.4vw, 2rem); letter-spacing: 0.03em; margin: auto 0 22px;
+.bh .sp-tier h3 { font-family: var(--font-heading); font-weight: 600; font-size: 1.25rem; letter-spacing: 0; margin: 22px 0 6px; }
+.bh .sp-price { font-family: var(--font-headline); font-weight: 700; font-size: clamp(1.5rem, 2.4vw, 2rem); letter-spacing: -0.02em; margin: auto 0 22px;
   background: linear-gradient(to right, #ffffff, #9ccbee); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .bh .sp-badge { align-self: flex-start; display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: #8888a8; font-size: 0.78rem; font-weight: 500; }
 .bh .sp-tier .btn-cta, .bh .sp-tier .hp-ghost { width: 100%; justify-content: center; text-align: center; }
@@ -32,7 +32,7 @@
 .bh .sp-table-wrap { overflow-x: auto; }
 .bh .sp-table { width: 100%; min-width: 600px; border-collapse: collapse; }
 .bh .sp-table th, .bh .sp-table td { padding: 15px 18px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
-.bh .sp-table thead th { border-top: 0; font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; font-size: 0.85rem; letter-spacing: 0.05em; color: #8888a8; text-align: center; }
+.bh .sp-table thead th { border-top: 0; font-family: var(--font-heading); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.03em; color: #8888a8; text-align: center; }
 .bh .sp-table thead th.main { color: #a8dcff; }
 .bh .sp-table tbody th { text-align: left; font-weight: 500; font-size: 0.9rem; color: #e6e8f0; width: 42%; }
 .bh .sp-table td { text-align: center; }
@@ -75,7 +75,7 @@
 /* Pilot: two dark cards */
 .bh .sp-pilot { display: grid; grid-template-columns: 1fr 1.05fr; gap: 14px; align-items: stretch; text-align: left; }
 .bh .sp-pilot .pr-scene { height: 220px; margin: -8px -12px 8px; }
-.bh .sp-card-title { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; font-size: 1.05rem; letter-spacing: 0.05em; color: #a8dcff; margin: 0 0 18px; }
+.bh .sp-card-title { font-family: var(--font-heading); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.01em; color: #a8dcff; margin: 0 0 18px; }
 .bh .sp-steps { list-style: none; padding: 0; margin: 0; position: relative; }
 .bh .sp-line { position: absolute; left: 16px; top: 18px; bottom: 18px; width: 1.5px; background: rgba(120, 195, 250, 0.35); transform-origin: top; }
 .bh .sp-steps li { position: relative; display: flex; gap: 16px; padding: 0 0 22px; }
@@ -118,7 +118,7 @@
 .bh .sp-seal { position: relative; display: inline-flex; gap: 12px; align-items: center; padding: 14px 24px; border-radius: 16px; background: #a8dcff; color: #0b1220; font-weight: 700; font-size: 1.2rem;
   box-shadow: 0 0 0 1px rgba(168, 220, 255, 0.3), 0 0 30px rgba(120, 195, 250, 0.35); }
 .bh .sp-seal svg { width: 26px; height: 26px; }
-.bh .sp-done h2 { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; letter-spacing: 0.03em; margin: 0 0 8px; color: #f0f0f5; }
+.bh .sp-done h2 { font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.01em; margin: 0 0 8px; color: #f0f0f5; }
 .bh .sp-done p { color: rgba(255, 255, 255, 0.55); margin: 0; }
 .bh .sp-done .hp-actions { justify-content: flex-start; }
 
