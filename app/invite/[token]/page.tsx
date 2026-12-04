@@ -41,8 +41,10 @@ export default async function Invite({ params, searchParams }: { params: Promise
         <input type="hidden" name="token" value={token} />
         <Field label="Email"><input value={inv.email} readOnly /></Field>
         <Field label="Your full name" required><input name="name" autoComplete="name" required /></Field>
-        <Field label="Create a password" help="At least 10 characters." required><input type="password" name="password" autoComplete="new-password" minLength={10} required /></Field>
-        <Submit>Sign in</Submit>
+        {inv.role === "client_contact"
+          ? <Field label="Create a password" help="At least 10 characters." required><input type="password" name="password" autoComplete="new-password" minLength={10} required /></Field>
+          : <p className="meta">When you accept, we email your password to {inv.email} and sign you in. You can change the password any time on My account.</p>}
+        <Submit>{inv.role === "client_contact" ? "Sign in" : "Accept invitation"}</Submit>
       </form>
     </main>
   );
