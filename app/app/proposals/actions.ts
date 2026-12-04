@@ -12,7 +12,8 @@ import { imageSize } from "@/lib/files";
 import { documentText } from "@/lib/dpia-docs";
 import { websiteUrl, siteText } from "@/lib/site-text";
 import { suggestFromSources } from "@/lib/proposal-research";
-import { PROPOSAL_SECTORS, TIERS, type Fin, proposalHtml, coverLetterHtml, units } from "@/lib/proposal";
+import { rewriteFromTemplate } from "@/lib/proposal-template";
+import { PROPOSAL_SECTORS, TIERS, type Fin, proposalHtml, coverLetterHtml, customProposalHtml, units } from "@/lib/proposal";
 import { htmlToDocx } from "@/lib/docx";
 import { notifyFirm, REVIEWERS } from "@/lib/solo";
 import { SERVICES, type Line } from "@/lib/invoice";
@@ -59,6 +60,21 @@ export async function saveProposal(fd: FormData) {
   }
   if (!lines.length) fail("Select at least one service.");
   const fin: Fin = { dpias: dpias ?? 5 };
+
+  // Template: Private company or Government (MDA) standard format, one of the firm's own uploaded templates, or a new upload.
+  const UUID = /^[0-9a-f-]{36}$/, tsel = str(fd, "template") || "private";
+  let kind: "private" | "government" | "custom", templateId: string | null = null, newTemplate: { name: string; file: string; body: string } | null = null;
+  const tf = fd.get("template_file");
+  if (tf instanceof File && tf.size) {
+    const ext = tf.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!["pdf", "docx", "txt"].includes(ext) || tf.size > 10_000_000) fail("Your proposal template must be a Word (.docx), PDF or text file under 10 MB.");
+    const body = (await documentText(tf)).trim();
+    if (body.length < 200) fail(`We couldn't read enough text in ${tf.name} to use it as a template. If it's a scanned PDF, upload the Word file or a text-based PDF.`);
+    newTemplate = { name: tf.name.replace(/\.[^.]+$/, "").slice(0, 120) || "My template", file: tf.name.slice(0, 200), body: body.slice(0, 200_000) };
+    kind = "custom";
+  } else if (tsel === "private" || tsel === "government") kind = tsel;
+  else if (tsel.startsWith("t:") && UUID.test(tsel.slice(2)) && (await one("select 1 from proposal_templates where id = $1 and firm_id = $2", [tsel.slice(2), u.firm_id]))) { kind = "custom"; templateId = tsel.slice(2); }
+  else fail("Choose a proposal template.");
 
   let logo: { data: string; w: number; h: number } | null | undefined; // undefined = keep
   const f = fd.get("logo");
@@ -118,10 +134,25 @@ export async function saveProposal(fd: FormData) {
   if (profile !== undefined) await q("update proposals set profile_name = $2, profile_text = $3 where id = $1", [pid, profile?.name ?? null, profile?.text ?? null]);
   if (site !== undefined) await q("update proposals set website_text = $2 where id = $1", [pid, site ? JSON.stringify(site) : null]);
   if (logo !== undefined) await q("update proposals set logo = $2, logo_w = $3, logo_h = $4 where id = $1", [pid, logo?.data ?? null, logo?.w ?? null, logo?.h ?? null]);
+  // Template: a new upload joins the firm's templates; a custom proposal's text is (re)written from its template when it is
+  // new, the template changed, or the DPO asks; otherwise their edits to the text are kept.
+  if (newTemplate) templateId = (await one<{ id: string }>("insert into proposal_templates (firm_id, name, file_name, body, created_by) values ($1,$2,$3,$4,$5) returning id",
+    [u.firm_id, newTemplate.name, newTemplate.file, newTemplate.body, u.id]))!.id;
+  const typed = fd.has("custom_text") ? (str(fd, "custom_text").slice(0, 120_000) || null) : existing?.custom_text ?? null;
+  await q("update proposals set template = $2, template_id = $3, custom_text = $4 where id = $1", [pid, kind!, templateId, typed]);
+  let tnote = "";
+  if (kind! === "custom" && templateId && (fd.get("regenerate") === "1" || templateId !== existing?.template_id || !typed)) {
+    const t = (await one<{ name: string; body: string }>("select name, body from proposal_templates where id = $1", [templateId]))!;
+    const row = (await one("select * from proposals where id = $1", [pid]))!;
+    const r = await rewriteFromTemplate(u, row, t);
+    await q("update proposals set custom_text = $2 where id = $1", [pid, r.text]);
+    tnote = r.ai ? ` We rewrote your template "${t.name}" for ${name} (AI draft): read the proposal text below and correct it before sending.`
+      : ` AI drafting isn't available, so the proposal text below is your template "${t.name}" as uploaded: replace the earlier client's details before downloading.`;
+  }
   if (u.plan === "solo") await q("update proposals set review_status = null where id = $1", [pid]); // a Solo DPO's edited proposal needs approval again
   await audit(u, existing ? "update" : "create", "proposal", pid, {});
   const done = u.plan === "solo" ? (existing ? "Proposal saved. Submit it to your DPCO for approval." : "Proposal created. Submit it to your DPCO for approval.") : existing ? "Proposal saved." : "Proposal created. Download the proposal and cover letter below.";
-  redirect(flash(`/app/proposals/${pid}`, done + drafted + (siteNote ? ` Website not read:${siteNote}` : ""), siteNote && !drafted ? "error" : undefined));
+  redirect(flash(`/app/proposals/${pid}`, done + drafted + tnote + (siteNote ? ` Website not read:${siteNote}` : ""), siteNote && !drafted ? "error" : undefined));
 }
 
 export async function setProposalStatus(fd: FormData) {
@@ -160,7 +191,7 @@ export async function emailProposal(fd: FormData) {
   const firm = (await one("select * from firms where id = $1", [u.firm_id]))!;
   const created = p.created_at instanceof Date ? p.created_at.toISOString() : String(p.created_at);
   const files = [];
-  for (const [make, label] of [[proposalHtml, "Proposal"], [coverLetterHtml, "Cover letter"]] as const) {
+  for (const [make, label] of [[p.template === "custom" && p.custom_text ? customProposalHtml : proposalHtml, "Proposal"], [coverLetterHtml, "Cover letter"]] as const) {
     const r = make({ ...p, created_at: created } as any, firm);
     files.push({ filename: `${label} ${p.number} - ${p.client_name}.docx`.replace(/[\/:*?"<>|]+/g, "-"), content: (await htmlToDocx(r.body, { title: r.title })).toString("base64") });
   }
@@ -210,4 +241,13 @@ export async function invoiceFromProposal(fd: FormData) {
     return { number, id: inv.id };
   });
   redirect(flash("/app/billing", `Invoice ${r.number} created from proposal ${p.number}. Click its number below to open the PDF.`));
+}
+
+/** Remove one of the firm's own proposal templates. Proposals already written from it keep their text. */
+export async function deleteTemplate(fd: FormData) {
+  const u = await requireFirm();
+  const t = await one("delete from proposal_templates where id = $1 and firm_id = $2 returning id, name", [/^[0-9a-f-]{36}$/.test(str(fd, "id")) ? str(fd, "id") : null, u.firm_id]);
+  if (!t) redirect("/app/proposals");
+  await audit(u, "delete", "proposal_template", t.id, { details: { name: t.name } });
+  redirect(flash("/app/proposals", `Template "${t.name}" removed. Proposals already written from it keep their text.`));
 }

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireFirm } from "@/lib/auth";
-import { one } from "@/lib/db";
+import { one, q } from "@/lib/db";
 import { naira } from "@/lib/invoice";
-import { money, units } from "@/lib/proposal";
+import { money, units, TEMPLATES } from "@/lib/proposal";
 import { Flash, Hidden, Banner } from "@/components/ui";
 import { Submit } from "@/components/client";
-import { ProposalForm } from "../form";
+import { ProposalForm, type Template } from "../form";
 import { setProposalStatus, submitForReview, emailProposal } from "../actions";
 
 export default async function ProposalPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -15,6 +15,8 @@ export default async function ProposalPage({ params, searchParams }: { params: P
   const sp = await searchParams;
   const p = await one("select * from proposals where id = $1 and firm_id = $2", [/^[0-9a-f-]{36}$/.test(id) ? id : null, u.firm_id]);
   if (!p) notFound();
+  const templates = await q<Template>("select id, name, file_name from proposal_templates where firm_id = $1 order by name", [u.firm_id]);
+  const tname = p.template === "custom" ? templates.find((t) => t.id === p.template_id)?.name ?? "Your template" : TEMPLATES[p.template as keyof typeof TEMPLATES];
   const exp = (doc: string, f: string) => `/export?kind=proposal&id=${p.id}&doc=${doc}&format=${f}`;
   // A Solo DPO's proposal reaches the client only after their DPCO approves it.
   const solo = u.plan === "solo", locked = solo && p.review_status !== "approved";
@@ -34,7 +36,7 @@ export default async function ProposalPage({ params, searchParams }: { params: P
       <div className="row" style={{ gap: 24, alignItems: "stretch", margin: "16px 0" }}>
         <div className="panel" style={{ borderTop: `6px solid ${p.primary_color}` }}>
           <b>Proposal and service agreement</b>
-          <div className="meta">{naira(money(p as any).total)} · {p.lines.length} service{p.lines.length === 1 ? "" : "s"} · {units(p.departments).length} champions · {p.duration_months ?? 12} months</div>
+          <div className="meta">{tname} template · {naira(money(p as any).total)} · {p.lines.length} service{p.lines.length === 1 ? "" : "s"}{p.template !== "custom" && <> · {units(p.departments).length} champions · {p.duration_months ?? 12} months</>}</div>
           {dl("proposal")}
         </div>
         <div className="panel" style={{ borderTop: `6px solid ${p.secondary_color}` }}>
@@ -51,7 +53,7 @@ export default async function ProposalPage({ params, searchParams }: { params: P
           </div>
         </form>
       </div>
-      <ProposalForm p={p} canInvoice={canInvoice} />
+      <ProposalForm p={p} canInvoice={canInvoice} templates={templates} />
     </>
   );
 }

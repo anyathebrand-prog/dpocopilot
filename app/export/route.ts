@@ -29,7 +29,7 @@ import { docType } from "@/lib/dpia-docs";
 import { loadFramework, frameworkHtml } from "@/lib/framework";
 import { planHtml } from "@/lib/training";
 import { projectPlanHtml } from "@/lib/project-plan";
-import { proposalHtml, coverLetterHtml } from "@/lib/proposal";
+import { proposalHtml, coverLetterHtml, customProposalHtml } from "@/lib/proposal";
 import { reportCover } from "@/lib/cover-letter";
 import { registerXlsx } from "@/lib/incidents";
 import { incidentReportHtml } from "@/lib/incident-report";
@@ -279,7 +279,8 @@ export async function GET(req: Request) {
     if (!p) return denied();
     const firm = (await one("select * from doc_firms where id = $1", [p.firm_id]))!;
     const created = p.created_at instanceof Date ? p.created_at.toISOString() : String(p.created_at);
-    const r = (url.searchParams.get("doc") === "letter" ? coverLetterHtml : proposalHtml)({ ...p, created_at: created } as any, firm);
+    const doc = url.searchParams.get("doc") === "letter" ? coverLetterHtml : p.template === "custom" && p.custom_text ? customProposalHtml : proposalHtml; // own template: its rewritten text
+    const r = doc({ ...p, created_at: created } as any, firm);
     await audit(u, "export", "proposal", id, { details: { format, doc: url.searchParams.get("doc") ?? "proposal" } });
     return page(r.title, r.body, format, slug(r.title), r.css);
   }

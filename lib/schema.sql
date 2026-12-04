@@ -1301,3 +1301,36 @@ alter table pending_signups add column if not exists cert_name text;
 alter table pending_signups add column if not exists cv_file bytea;
 alter table pending_signups add column if not exists cv_mime text;
 alter table pending_signups add column if not exists cv_name text;
+
+-- DPCO sign-up is checked against NDPC's public list of licensed DPCOs (services.ndpc.gov.ng/repo/?flp=dpco).
+-- active = listed with an Active licence; expired = listed, licence Expired (allowed, flagged to the Secretary);
+-- unverified = NDPC couldn't be reached at sign-up; not_listed = a later check didn't find it. Null: firms from before the check.
+alter table pending_signups add column if not exists ndpc_status text;
+alter table pending_signups add column if not exists ndpc_name text;
+alter table firms add column if not exists ndpc_dpco_status text;
+alter table firms add column if not exists ndpc_dpco_name text;
+alter table firms add column if not exists ndpc_checked_at timestamptz;
+
+-- Proposal templates: the standard Private company and Government (MDA) formats, or a firm's own uploaded proposal
+-- (its text only), which AI rewrites for each new client into custom_text (editable before download).
+create table if not exists proposal_templates (
+  id uuid primary key default gen_random_uuid(),
+  firm_id uuid not null references firms,
+  name text not null,
+  file_name text not null,
+  body text not null,
+  created_by uuid references users,
+  created_at timestamptz not null default now()
+);
+alter table proposals add column if not exists template text not null default 'private';
+do $$ begin
+  alter table proposals add constraint proposals_template_check check (template in ('private','government','custom'));
+exception when duplicate_object then null; end $$;
+alter table proposals add column if not exists template_id uuid references proposal_templates on delete set null;
+alter table proposals add column if not exists custom_text text;
+
+-- Website privacy check (cookie Accept/Reject, consent screens, privacy notice) of a client's website and of a DPCO's own;
+-- only the latest result is kept, as JSON (lib/site-privacy.ts WebsiteCheck). Null while a check is running or with no website.
+alter table clients add column if not exists website text;
+alter table clients add column if not exists website_check jsonb;
+alter table firms add column if not exists website_check jsonb;

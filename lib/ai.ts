@@ -10,12 +10,12 @@ const BASE = process.env.AI_BASE_URL;
 const MODEL = process.env.AI_MODEL ?? "stub-template-v1";
 export const aiLive = Boolean(BASE);
 
-async function chat(system: string, user: string): Promise<string> {
+async function chat(system: string, user: string, timeoutMs = 60_000): Promise<string> {
   const res = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(process.env.AI_API_KEY ? { authorization: `Bearer ${process.env.AI_API_KEY}` } : {}) },
     body: JSON.stringify({ model: MODEL, temperature: 0.2, messages: [{ role: "system", content: system }, { role: "user", content: user }] }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`AI service returned ${res.status}`);
   return (await res.json()).choices[0].message.content as string;
@@ -88,6 +88,19 @@ export async function aiJson<T>(u: User, clientId: string | null, system: string
     await log(u, clientId, "draft", "done");
     const m = text.match(/\{[\s\S]*\}/);
     return m ? (JSON.parse(m[0]) as T) : null;
+  } catch {
+    await log(u, clientId, "draft", "failed");
+    return null;
+  }
+}
+
+/** Plain-text reply (for long drafts such as a proposal rewritten from a firm's own template). Null without a model or on failure. */
+export async function aiText(u: User, clientId: string | null, system: string, prompt: string, timeoutMs = 180_000): Promise<string | null> {
+  if (!BASE) return null;
+  try {
+    const text = (await chat(system, prompt, timeoutMs)).trim();
+    await log(u, clientId, "draft", text ? "done" : "failed");
+    return text || null;
   } catch {
     await log(u, clientId, "draft", "failed");
     return null;

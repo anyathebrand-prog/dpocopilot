@@ -8,6 +8,29 @@ import { fmtWAT } from "@/lib/rules";
 import { Flash, Hidden, PageHead } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { fillDemo } from "@/lib/demo";
+import { licensedDpcos } from "@/lib/ndpc";
+import { matchDpco } from "@/lib/ndpc-match";
+
+const NDPC_LABEL: Record<string, [string, string]> = {
+  active: ["NDPC: licensed (Active)", "ok"], expired: ["NDPC: licence Expired", "warn"],
+  unverified: ["NDPC: not yet verified", "warn"], not_listed: ["NDPC: not on the DPCO list", "bad"],
+};
+
+/** Check a DPCO firm against NDPC's list of licensed DPCOs again (after an expired licence is renewed, or NDPC was down at sign-up). */
+async function checkNdpc(fd: FormData) {
+  "use server";
+  const u = await requireSecretary();
+  const f = await one("select id, name from firms where id = $1 and plan = 'firm'", [/^[0-9a-f-]{36}$/.test(str(fd, "firm_id")) ? str(fd, "firm_id") : null]);
+  if (!f) redirect("/secretary/firms");
+  let r: ReturnType<typeof matchDpco>;
+  try { r = matchDpco(await licensedDpcos(), f.name); }
+  catch { redirect(flash("/secretary/firms", `NDPC's site couldn't be reached, so ${f.name} wasn't checked. Try again later.`, "error")); }
+  const status = !r.match ? "not_listed" : /^active$/i.test(r.match.status) ? "active" : "expired";
+  await q("update firms set ndpc_dpco_status = $2, ndpc_dpco_name = $3, ndpc_checked_at = now() where id = $1", [f.id, status, r.match?.name ?? null]);
+  await audit(u, "update", "firm", f.id, { firm_id: f.id, details: { ndpc_dpco_status: status } });
+  redirect(flash("/secretary/firms", r.match ? `${f.name} is on NDPC's DPCO list as ${r.match.name} (${r.match.status}).`
+    : `${f.name} isn't on NDPC's DPCO list.${r.close.length ? ` Closest listed: ${r.close.join("; ")}.` : ""}`, r.match && status === "active" ? undefined : "error"));
+}
 
 async function setPlan(fd: FormData) {
   "use server";
@@ -72,7 +95,7 @@ async function demoData(fd: FormData) {
 export default async function Firms({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireSecretary();
   const sp = await searchParams;
-  const firms = await q(`select f.id, f.name, f.plan, f.tier, f.created_at, f.dpco_firm_id, f.subscription_ends::text as sub_ends,
+  const firms = await q(`select f.id, f.name, f.plan, f.tier, f.created_at, f.dpco_firm_id, f.subscription_ends::text as sub_ends, f.ndpc_dpco_status, f.ndpc_dpco_name, f.ndpc_checked_at,
       (select count(*)::int from memberships m where m.firm_id = f.id and m.status = 'active') as seats,
       (select count(*)::int from clients c where c.firm_id = f.id and c.archived_at is null) as clients
     from firms f order by f.name`);
@@ -85,7 +108,12 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
         <thead><tr><th>Firm</th><th className="num">Team</th><th className="num">Clients</th><th>Joined</th><th>Plan</th><th>Solo DPO works with</th><th>Subscription ends</th></tr></thead>
         <tbody>{firms.map((f) => (
           <tr key={f.id}>
-            <td><Link href={`/secretary/firms/${f.id}`}>{f.name}</Link></td>
+            <td><Link href={`/secretary/firms/${f.id}`}>{f.name}</Link>
+              {f.plan === "firm" && <div className="small" style={{ fontWeight: 400, marginTop: 4 }}>
+                <span className={`ndpc-flag ${NDPC_LABEL[f.ndpc_dpco_status]?.[1] ?? "warn"}`}>{NDPC_LABEL[f.ndpc_dpco_status]?.[0] ?? "NDPC: not checked"}</span>
+                {f.ndpc_dpco_name && <div className="meta">Listed as {f.ndpc_dpco_name}</div>}
+                {f.ndpc_dpco_status !== "active" && <form action={checkNdpc} style={{ marginTop: 6 }}><Hidden values={{ firm_id: f.id }} /><Submit className="btn quiet">Check NDPC list</Submit></form>}
+              </div>}</td>
             <td data-label="Team" className="num" style={{ whiteSpace: "nowrap" }}>{f.seats} active<div><Link href={`/secretary/firms/${f.id}`} className="small" aria-label={`View ${f.name}'s team`}>View team</Link></div></td>
             <td data-label="Clients" className="num">{f.clients}</td>
             <td data-label="Joined" className="small">{fmtWAT(f.created_at)}</td>

@@ -1,4 +1,7 @@
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { websiteUrl } from "@/lib/site-text";
+import { checkClientWebsite } from "@/lib/site-check";
 import { ndpcBlock } from "@/lib/ndpc-guard";
 import { invitesHeld, sizeLabel } from "@/lib/checkout";
 import { sizeFor } from "@/lib/client-size";
@@ -25,8 +28,14 @@ async function saveDetails(fd: FormData) {
   if (![subjects, depts].every((n) => Number.isInteger(n) && n >= 0 && n <= 1e9)) redirect(flash(path(client.id), "Enter whole numbers for data subjects and departments.", "error"));
   const size = str(fd, "data_subjects_count") || str(fd, "departments_count") ? sizeFor(subjects, depts) : client.size;
   const newName = str(fd, "name");
+  const site = str(fd, "website"), website = site ? websiteUrl(site) : null;
+  if (site && !website) redirect(flash(path(client.id), "Enter the website like example.com or https://example.com.", "error"));
   if (newName && newName !== client.name) { const why = await ndpcBlock(client.firm_id, newName); if (why) redirect(flash(path(client.id), why, "error")); }
   await q("update clients set data_subjects_count = $7, departments_count = $8, name = $2, sector = $3, size = $4, car_filing_due_on = $5, country = $6 where id = $1", [client.id, str(fd, "name") || client.name, opt(fd, "sector"), size, opt(fd, "car_filing_due_on"), countryOf(opt(fd, "country") ?? client.country).code, subjects, depts]);
+  if (website !== client.website) { // a new website: check it once the page has reloaded; the result shows on the overview
+    await q("update clients set website = $2, website_check = null where id = $1", [client.id, website]);
+    if (website) after(() => checkClientWebsite(client.id).catch((e) => console.error("[website-check]", e)));
+  }
   await audit(user, "update", "client", client.id, { client_id: client.id });
   redirect(flash(path(client.id), "Details saved"));
 }
@@ -139,6 +148,7 @@ export default async function Settings({ params, searchParams }: { params: Promi
             <select name="country" defaultValue={client.country} required>{Object.values(COUNTRIES).map((c) => <option key={c.code} value={c.code}>{c.name} ({c.law.short}, {c.currency.code})</option>)}</select>
           </Field>
           <Field label="Sector"><input name="sector" defaultValue={client.sector ?? ""} /></Field>
+          <Field label="Website" help="Checked for a cookie Accept and Reject choice, consent screens and a privacy notice; see the client's overview."><input name="website" defaultValue={client.website ?? ""} placeholder="example.com" inputMode="url" /></Field>
           <div className="row">
             <Field label="Number of data subjects"><input type="number" name="data_subjects_count" min={0} defaultValue={client.data_subjects_count ?? ""} style={{ width: 180 }} /></Field>
             <Field label="Number of departments"><input type="number" name="departments_count" min={0} defaultValue={client.departments_count ?? ""} style={{ width: 140 }} /></Field>

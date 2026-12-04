@@ -8,12 +8,14 @@ import { fmtDate, fmtWAT, todayWAT, carReminderStage } from "@/lib/rules";
 import { Flash, Deadline, Chip, Banner, Bar } from "@/components/ui";
 import { BAND_COLOR, type Band } from "@/lib/car-perf-model";
 import { SemiAnnualForm } from "@/components/semi-annual-form";
+import { WebsiteCheckPanel } from "@/components/website-check";
+import { saveClientWebsite } from "@/app/app/website-check/actions";
 
 export default async function PortalHome({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireContact();
   const sp = await searchParams;
   const id = u.client_id!;
-  const client = await one("select name, archived_at, car_filing_due_on from clients where id = $1", [id]);
+  const client = await one("select name, archived_at, car_filing_due_on, website, website_check from clients where id = $1", [id]);
   const { score, parts } = await complianceScore(id);
   const qn = await one("select status from questionnaires where client_id = $1", [id]);
   const evidence = await q("select id, title, due_on, status from evidence_requests where client_id = $1 and status in ('open','rejected') order by due_on nulls last", [id]);
@@ -83,6 +85,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         <Link className="btn emergency" href="/portal/report-breach"><ShieldAlert aria-hidden />Report a breach</Link>
         <Link className="btn secondary" style={{ width: "100%" }} href="/portal/log-request">Log a data subject request</Link>
       </div>
+      <WebsiteCheckPanel check={client!.website_check} website={client!.website} action={saveClientWebsite} hidden={{ client_id: id, back: "/portal" }} who="your website" />
       <h2>More</h2>
       <div className="cx-links"><Link href="/portal/deadlines">Upcoming deadlines</Link><Link href="/portal/car">CAR checklist</Link><Link href="/portal/ropa">Data inventory</Link><Link href="/portal/documents">Documents</Link><Link href="/portal/evidence">Evidence requests</Link><Link href="/portal/invoices">Invoices</Link><Link href="/portal/questionnaire">Onboarding answers</Link></div>
       {reports.length > 0 && (

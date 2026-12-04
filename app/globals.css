@@ -270,3 +270,20 @@ details.group > div { padding: 0 16px 16px; }
 
 /* Required-field marker. */
 .req { color: #D93025; font-style: normal; font-weight: 700; }
+
+/* Website privacy check: green tick, red cross or amber "?" per check */
+.wscheck { margin: 24px 0; }
+.wscheck .ws-list, .wscheck .ws-notes { list-style: none; margin: 0; padding: 0; }
+.wscheck .ws-list > li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+.wscheck .ws-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; margin-top: 1px; }
+.wscheck .ws-pass .ws-mark { background: var(--green-700); }
+.wscheck .ws-fail .ws-mark { background: var(--red-700); }
+.wscheck .ws-unsure .ws-mark { background: var(--amber-600); }
+.wscheck .ws-verdict { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 4px; }
+.wscheck .ws-pass .ws-verdict { background: var(--green-50); color: var(--green-700); }
+.wscheck .ws-fail .ws-verdict { background: var(--red-50); color: var(--red-700); }
+.wscheck .ws-unsure .ws-verdict { background: var(--amber-50); color: var(--amber-800); }
+.wscheck .ws-notes { margin-top: 6px; font-size: 14px; }
+.wscheck .ws-notes li { padding-left: 14px; position: relative; }
+.wscheck .ws-notes li::before { content: "–"; position: absolute; left: 0; }
+.wscheck .ws-error { color: var(--red-700); }
