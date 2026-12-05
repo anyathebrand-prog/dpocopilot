@@ -67,13 +67,17 @@
 .pr .pr-head p { color: var(--muted); line-height: 1.65; margin: 14px 0 0; }
 
 /* 3. Client fees */
-.pr .pr-size-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.pr .pr-size-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.pr .pr-quote { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-weight: 600; font-size: 0.92rem; color: var(--teal); text-decoration: none; }
+.pr .pr-quote:hover { text-decoration: underline; }
+.pr .pr-quote svg { width: 16px; height: 16px; }
+@media (max-width: 1100px) { .pr .pr-size-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pr .pr-size { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 26px 24px; }
 .pr .pr-size h3 { margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--teal); }
 .pr .pr-size dl { margin: 18px 0 0; display: grid; gap: 10px; }
 .pr .pr-size dl div { display: flex; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
 .pr .pr-size dt { color: var(--muted); font-size: 0.92rem; }
-.pr .pr-size dd { margin: 0; font-weight: 600; font-size: 0.95rem; text-align: right; }
+.pr .pr-size dd { margin: 0; font-weight: 600; font-size: 0.95rem; text-align: right; white-space: nowrap; }
 .pr .pr-note { margin: 14px 0 0; font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
 
 /* 4. How client billing works */

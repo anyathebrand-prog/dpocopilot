@@ -22,14 +22,16 @@ const PLANS: Plan[] = [
     features: ["Unlimited team seats", "Unlimited AI usage (fair use)", "Solo DPO marketplace (hire and assign tasks)", "Client portal with your firm's branding", "Firm-wide reports across all clients", "Team onboarding session", "Dedicated account contact"] },
 ];
 
-const SIZES = [
-  { name: "Small", price: "₦600,000", subjects: "Up to 500", depts: "1 to 10" },
-  { name: "Medium", price: "₦1,000,000", subjects: "501 to 1,000", depts: "11 to 20" },
-  { name: "Large", price: "₦2,000,000", subjects: "Over 1,000", depts: "21 and above", note: "A client meeting either condition is classed as Large." },
+// Client size is set by departments (or units) only; Extra Large is priced by quote (lib/client-size.ts).
+const SIZES: { name: string; price: string | null; depts: string }[] = [
+  { name: "Small", price: "₦600,000", depts: "1 to 5" },
+  { name: "Medium", price: "₦1,000,000", depts: "6 to 10" },
+  { name: "Large", price: "₦2,000,000", depts: "11 to 15" },
+  { name: "Extra Large", price: null, depts: "16 and above" },
 ];
 
 const STEPS: [string, string][] = [
-  ["Add the client", "Create the workspace and confirm its size from data subjects and departments."],
+  ["Add the client", "Create the workspace and confirm its size from its number of departments or units."],
   ["Collect the fee", "Your DPCO collects the client fee and pays it to DPO Copilot."],
   ["Workspace goes live", "Once payment is confirmed, the workspace activates for a full year."],
   ["Renew yearly", "Reminders go out 30 days before renewal so there's no break in service."],
@@ -51,7 +53,7 @@ const COMPARE: [string, string | boolean, string | boolean, string | boolean][] 
 
 const FAQ: [string, string][] = [
   ["Who pays the client fee?", "Your DPCO collects the fee from each client organisation and pays DPO Copilot. The firm plan fee is paid separately by the DPCO."],
-  ["How is a client's size decided?", "By its number of data subjects and departments, confirmed by the consultant when the workspace is created. If a client grows into a bigger tier, the difference is billed for the rest of the year."],
+  ["How is a client's size decided?", "By its number of departments or units only, confirmed by the consultant when the workspace is created; the number of data subjects doesn't affect the fee. Clients with 16 or more departments are Extra Large and priced by quote. If a client grows into a bigger tier, the difference is billed for the rest of the year."],
   ["Where is our data stored?", "In Nigeria, including AI processing. Each firm has its own private account, and no other firm can see its data."],
   ["What happens if a renewal is missed?", "After a 14-day grace period, the workspace becomes read-only until payment is made. Your records are never deleted."],
   ["Who qualifies for the launch offer?", "The first 15 DPCOs to sign up get DPO Copilot free for their first year."],
@@ -103,18 +105,19 @@ export default function Pricing() {
           <div className="pr-head">
             <span className="pr-label light">Client fees</span>
             <h2 id="pr-fees-h">Each client workspace is priced by size</h2>
-            <p>Every organisation you manage gets its own private workspace. The fee depends on how many data subjects and departments it has. Your DPCO collects the fee from the client and pays DPO Copilot.</p>
+            <p>Every organisation you manage gets its own private workspace. The fee depends on how many departments or units it has. Your DPCO collects the fee from the client and pays DPO Copilot.</p>
           </div>
           <div className="pr-size-grid">
             {SIZES.map((s) => (
               <article key={s.name} className="pr-size" aria-labelledby={`size-${s.name}`}>
                 <h3 id={`size-${s.name}`}>{s.name}</h3>
-                <p className="pr-price"><b>{s.price}</b><span>/year per client</span></p>
+                {s.price
+                  ? <p className="pr-price"><b>{s.price}</b><span>/year per client</span></p>
+                  : <p className="pr-price"><b>Custom</b><span>priced by quote</span></p>}
                 <dl>
-                  <div><dt>Data subjects</dt><dd>{s.subjects}</dd></div>
                   <div><dt>Departments</dt><dd>{s.depts}</dd></div>
                 </dl>
-                {s.note && <p className="pr-note">{s.note}</p>}
+                {!s.price && <a href={`${SALES}?subject=${encodeURIComponent("Quote for an Extra Large client")}`} className="pr-quote"><Mail aria-hidden />Request a quote</a>}
               </article>
             ))}
           </div>

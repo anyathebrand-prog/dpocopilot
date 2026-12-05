@@ -43,7 +43,8 @@ const FIRM: Guide = {
     ] },
     { title: "Clients", items: [
       { name: "Add a client", what: "Clients → Add client.", steps: [
-        "Enter the organisation's name, sector, number of data subjects and departments, its website (optional) and the client contact's name and email.",
+        "Enter the organisation's name, sector, number of departments or units, number of data subjects (optional), its website (optional) and the client contact's name and email.",
+        "The number of departments or units sets the client's size and fee: Small 1 to 5, Medium 6 to 10, Large 11 to 15. Extra Large (16 and above) is priced by quote: we email you the amount, then you pay it on the client's checkout page.",
         "The contact is emailed an invitation to the client portal.",
         "If a fee applies, complete the client's checkout before their workspace opens."] },
       { name: "Client overview", what: "The client's home page in your workspace.", steps: [

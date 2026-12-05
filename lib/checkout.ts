@@ -11,20 +11,35 @@ const PAYSTACK = process.env.PAYSTACK_BASE_URL ?? "https://api.paystack.co"; // 
 const KEY = () => process.env.PAYSTACK_SECRET_KEY;
 const BASE = () => process.env.APP_URL ?? "http://localhost:3000";
 
-export { SIZES, sizeLabel } from "./client-size";
-import { SIZES } from "./client-size";
+export { SIZES, PRICED_SIZES, QUOTE_SIZE, sizeLabel } from "./client-size";
+import { PRICED_SIZES, QUOTE_SIZE, sizeLabel } from "./client-size";
+import { send } from "./auth";
 
 export const paymentsOn = () => !!KEY();
-/** Fee in naira for a size band, or 0 (no checkout) when unset or Paystack isn't configured. */
+/** Fee in naira for a size band, or 0 (no checkout) when unset, priced by quote (Extra Large) or Paystack isn't configured. */
 export async function feeFor(size?: string | null) {
-  if (!paymentsOn() || !SIZES.some(([k]) => k === size)) return 0;
+  if (!paymentsOn() || !PRICED_SIZES.some(([k]) => k === size)) return 0;
   const n = Number(await setting(`client_fee_${size}`));
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
-/** True while the client's invitations must wait for payment. */
+/** An Extra Large client added while checkout is on: its fee is a quote from the DPO Copilot team. */
+export const quoteNeeded = (size?: string | null) => paymentsOn() && size === QUOTE_SIZE;
+
+/** Asks the Secretary for a quote for an Extra Large client (the caller sets clients.quote_requested_at). */
+export async function requestQuote(clientId: string) {
+  const c = await one("select c.name, c.size, c.departments_count, c.data_subjects_count, f.name as firm from clients c join firms f on f.id = c.firm_id where c.id = $1", [clientId]);
+  if (!c) return;
+  const to = await q<{ email: string }>("select email from users where platform_role = 'secretary' and status = 'active'");
+  const subjects = c.data_subjects_count != null ? `, about ${c.data_subjects_count} data subjects` : "";
+  for (const s of to) await send("email", s.email, "quote_request", `${c.firm} has added ${c.name}: ${sizeLabel(c.size)}, ${c.departments_count ?? "?"} departments${subjects}. Extra Large clients are priced by quote. Set the amount and the DPCO is emailed to pay it; the client's portal invitations are sent after payment.
+
+To set the quote, use the button below: ${BASE()}/secretary/clients`);
+}
+
+/** True while the client's invitations must wait for payment (a set fee, or a quote asked for or given). */
 export async function invitesHeld(clientId: string) {
-  return !!(await one(`select 1 from clients c where c.id = $1 and c.checkout_amount is not null
+  return !!(await one(`select 1 from clients c where c.id = $1 and (c.checkout_amount is not null or c.quote_requested_at is not null)
     and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')`, [clientId]));
 }
 

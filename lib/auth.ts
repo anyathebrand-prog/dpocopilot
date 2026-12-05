@@ -160,7 +160,7 @@ export async function requireClient(clientId: string, opts: { write?: boolean; u
   }
   const u = await requireFirm();
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) redirect("/forbidden");
-  const client = await one(`select c.*, c.subscription_ends::text as sub_ends, (c.checkout_amount is not null and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')) as unpaid
+  const client = await one(`select c.*, c.subscription_ends::text as sub_ends, ((c.checkout_amount is not null or c.quote_requested_at is not null) and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')) as unpaid
     from clients c where c.id = $3 and ${clientScope(u)}`, [...scopeArgs(u), clientId]);
   if (!client) redirect("/forbidden");
   if (client.unpaid && !opts.unpaid) redirect(`/app/clients/${client.id}/checkout`);

@@ -6,14 +6,14 @@ import { Field, PageHead } from "@/components/ui";
 import { Submit } from "@/components/client";
 import { createClient } from "./actions";
 import { COUNTRIES, COUNTRY, money } from "@/lib/country";
-import { SIZES, feeFor } from "@/lib/checkout";
+import { PRICED_SIZES, SIZES, QUOTE_SIZE, feeFor, paymentsOn } from "@/lib/checkout";
 
 export default async function NewClient({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const u = await requireFirmRole("firm_admin", "lead_consultant");
   if (u.plan === "solo") redirect(`/app?error=${encodeURIComponent("Clients come from your accepted proposals, or your DPCO adds them for you.")}`);
   const sp = await searchParams;
   const pre = (k: string) => (typeof sp[k] === "string" ? sp[k].slice(0, 200) : ""); // prefilled from a proposal
-  const fees = await Promise.all(SIZES.map(([k]) => feeFor(k)));
+  const fees = await Promise.all(PRICED_SIZES.map(([k]) => feeFor(k)));
   const members = await q("select m.id, u.name, m.role from memberships m join users u on u.id = m.user_id where m.firm_id = $1 and m.status = 'active' order by u.name", [u.firm_id]);
   return (
     <>
@@ -29,13 +29,16 @@ export default async function NewClient({ searchParams }: { searchParams: Promis
         <Field label="Website" help="Optional. We check it for a cookie Accept and Reject choice, consent screens and a privacy notice; the result shows on the client's overview."><input name="website" defaultValue={pre("website")} placeholder="example.com" inputMode="url" /></Field>
         <datalist id="sectors">{["Financial services", "Health", "Education", "Telecoms", "Government", "Retail or e-commerce", "Technology"].map((s) => <option key={s} value={s} />)}</datalist>
         <div className="row">
-          <Field label="Number of data subjects" help="Customers, staff, students, patients… (approximate)." required><input type="number" name="data_subjects_count" defaultValue={pre("subjects")} min={0} inputMode="numeric" required style={{ width: 180 }} /></Field>
-          <Field label="Number of departments" required><input type="number" name="departments_count" defaultValue={pre("departments")} min={0} inputMode="numeric" required style={{ width: 140 }} /></Field>
+          <Field label="Number of departments or units" help="Sets the client's size and fee." required><input type="number" name="departments_count" defaultValue={pre("departments")} min={0} inputMode="numeric" required style={{ width: 160 }} /></Field>
+          <Field label="Number of data subjects" help="Optional. Customers, staff, students, patients… (approximate)."><input type="number" name="data_subjects_count" defaultValue={pre("subjects")} min={0} inputMode="numeric" style={{ width: 180 }} /></Field>
         </div>
-        {fees.some((f) => f) && (
+        {paymentsOn() && (
           <div className="meta" style={{ marginBottom: 16 }}>
-            <p style={{ margin: "0 0 4px" }}>These set the client&apos;s size and onboarding fee (the larger band applies). You&apos;ll go to checkout next; the portal invitation is sent after payment.</p>
-            <ul style={{ margin: 0 }}>{SIZES.map(([k, l], i) => <li key={k}>{l}: <b>{fees[i] ? money(fees[i]) : "no fee"}</b></li>)}</ul>
+            <p style={{ margin: "0 0 4px" }}>The number of departments or units sets the client&apos;s size and yearly fee. You&apos;ll go to checkout next; the portal invitation is sent after payment.</p>
+            <ul style={{ margin: 0 }}>
+              {PRICED_SIZES.map(([k, l], i) => <li key={k}>{l}: <b>{fees[i] ? money(fees[i]) : "no fee"}</b></li>)}
+              <li>{SIZES.find(([k]) => k === QUOTE_SIZE)![1]}: <b>by quote</b>. We ask the DPO Copilot team and email you the amount to pay.</li>
+            </ul>
           </div>
         )}
         <Field label="CAR filing due date" help="Nigerian clients only. Appears on the calendar."><input type="date" name="car_filing_due_on" /></Field>

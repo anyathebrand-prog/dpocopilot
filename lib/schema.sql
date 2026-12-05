@@ -1346,3 +1346,6 @@ create table if not exists password_resets (
   created_at timestamptz not null default now()
 );
 create index if not exists password_resets_user on password_resets (user_id, created_at desc);
+-- Extra Large clients (16+ departments) are priced by quote: set when the DPCO adds one while checkout is on. The
+-- Secretary then sets checkout_amount (the quote); the client is unpaid, with invitations held, until it's paid.
+alter table clients add column if not exists quote_requested_at timestamptz;
