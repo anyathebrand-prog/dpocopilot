@@ -271,6 +271,74 @@ export async function acceptInvite(fd: FormData) {
   await toHome();
 }
 
+const APP = process.env.APP_URL ?? "http://localhost:3000";
+// Forgot password. The answer is the same whether or not the email has an account, so the form can't be used to find
+// out who is registered. The link lasts 1 hour and works once; it only sets a new password, then the user signs in as
+// usual (two-step sign-in still applies). Limits: 5 requests per IP and 3 emails per account in 15 minutes.
+/** Who did it, for the activity log: the firm and role of the account (a password reset happens signed out). */
+async function actorOf(id: string) {
+  const m = await one("select firm_id, role from memberships where user_id = $1 and status = 'active'", [id]);
+  const c = m ? null : await one("select firm_id from client_contacts where user_id = $1 and status = 'active'", [id]);
+  return { id, firm_id: m?.firm_id ?? c?.firm_id ?? "", role: m?.role, kind: (m ? "firm" : c ? "contact" : "secretary") as "firm" | "contact" | "secretary" };
+}
+const RESET_SENT = "If that email belongs to an account, we've sent it a link to choose a new password. The link works once, for 1 hour. Check your spam folder if it hasn't arrived in a few minutes.";
+
+export async function requestPasswordReset(fd: FormData) {
+  const email = str(fd, "email").toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) redirect(flash("/sign-in/forgot", "Enter the email you sign in with.", "error"));
+  const ipKey = `reset|${await clientIp()}`;
+  await q("delete from login_attempts where key = $1 and since < now() - interval '15 minutes'", [ipKey]);
+  if (((await one<{ n: number }>("select n from login_attempts where key = $1", [ipKey]))?.n ?? 0) >= 5)
+    redirect(flash("/sign-in/forgot", "Too many requests. Try again in 15 minutes.", "error"));
+  await fail(ipKey);
+  const u = await one(`select u.id, u.name, u.email from users u where lower(u.email) = $1 and u.status = 'active' and (u.platform_role = 'secretary'
+    or exists (select 1 from memberships m where m.user_id = u.id and m.status = 'active')
+    or exists (select 1 from client_contacts c where c.user_id = u.id and c.status = 'active'))`, [email]);
+  const recent = u ? (await one<{ n: number }>("select count(*)::int as n from password_resets where user_id = $1 and created_at > now() - interval '15 minutes'", [u.id]))!.n : 0;
+  if (u && recent < 3) {
+    const token = newToken();
+    await q("update password_resets set used_at = now() where user_id = $1 and used_at is null", [u.id]);
+    await q("insert into password_resets (user_id, token_hash, expires_at) values ($1,$2, now() + interval '1 hour')", [u.id, sha256(token)]);
+    await send("email", u.email, "password_reset", `Hello ${u.name},
+
+Someone (we hope you) asked to reset the password for ${u.email} on ${INSTALL.name}. The link works once, for 1 hour.
+
+If you didn't ask, ignore this email: your password stays the same.
+
+To choose a new password, use the button below: ${APP}/reset-password/${token}`, { secret: token });
+    await audit(await actorOf(u.id), "password_reset_requested", "user", u.id);
+  }
+  redirect(flash("/sign-in", RESET_SENT));
+}
+
+export async function resetPassword(fd: FormData) {
+  const token = str(fd, "token"), next = String(fd.get("password") ?? ""), again = String(fd.get("confirm") ?? "");
+  const self = `/reset-password/${encodeURIComponent(token)}`;
+  const r = await one("select r.id, r.user_id, u.email, u.name from password_resets r join users u on u.id = r.user_id where r.token_hash = $1 and r.used_at is null and r.expires_at > now() and u.status = 'active'", [sha256(token)]);
+  if (!r) redirect(self);
+  if (!validPassword(next)) redirect(flash(self, "Use a password of at least 10 characters.", "error"));
+  if (next !== again) redirect(flash(self, "The two passwords don't match.", "error"));
+  const actor = await actorOf(r.user_id);
+  await tx(async (t) => {
+    const used = await t.query("update password_resets set used_at = now() where id = $1 and used_at is null returning id", [r.id]);
+    if (!used.rows.length) return; // the same link submitted twice at once: only the first one counts
+    await t.query("update password_resets set used_at = now() where user_id = $1 and used_at is null", [r.user_id]);
+    await t.query("update users set password_hash = $2 where id = $1", [r.user_id, hashPassword(next)]);
+    await t.query("delete from sessions where user_id = $1", [r.user_id]);
+    await t.query("delete from login_attempts where key like $1", [`${r.email.toLowerCase()}|%`]);
+    await t.query("delete from trusted_devices where user_id = $1", [r.user_id]);
+    await audit(actor, "update", "user", r.user_id, { details: { password_reset: true } }, t);
+  });
+  await send("email", r.email, "password_changed", `Hello ${r.name},
+
+The password for ${r.email} on ${INSTALL.name} was just changed using a reset link. Everywhere you were signed in has been signed out, and trusted devices were forgotten.
+
+If this wasn't you, reset your password again straight away from the sign-in page (Forgot your password?) and tell your firm administrator.
+
+To sign in, use the button below: ${APP}/sign-in`);
+  redirect(flash("/sign-in", "Password changed. Sign in with your new password."));
+}
+
 export async function signOut() {
   const u = await getUser();
   if (u) await audit(u, "logout", "user", u.id);

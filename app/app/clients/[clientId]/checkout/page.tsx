@@ -28,7 +28,8 @@ export default async function Checkout({ params, searchParams }: { params: Promi
   const result = ref && (await one("select 1 from client_payments where reference = $1 and client_id = $2", [ref, clientId])) ? await confirmPayment(ref) : null;
   const paid = await one("select amount, paid_at from client_payments where client_id = $1 and status = 'paid' order by paid_at desc limit 1", [clientId]);
   const contacts = await q("select name, email from client_contacts where client_id = $1 and status = 'invited'", [clientId]);
-  if (client.checkout_amount == null && !paid) redirect(`/app/clients/${clientId}`);
+  if (client.checkout_amount == null && !paid && !client.quote_requested_at) redirect(`/app/clients/${clientId}`);
+  const waiting = client.checkout_amount == null; // Extra Large: the quote hasn't been set yet
   return (
     <>
       <h2 style={{ marginTop: 0 }}>Checkout</h2>
@@ -39,12 +40,24 @@ export default async function Checkout({ params, searchParams }: { params: Promi
         <>
           {result === "failed" && <Banner kind="error">The payment failed. You can try again.</Banner>}
           {result === "pending" && <Banner kind="warn">Paystack hasn&apos;t confirmed the payment yet. Refresh this page in a minute; the invitation is sent as soon as it&apos;s confirmed.</Banner>}
+          {waiting ? (
+            <div className="panel" style={{ maxWidth: 560 }}>
+              <div className="tbl-wrap"><table className="register">
+                <tbody>
+                  <tr><td>Client</td><td><b>{client.name}</b></td></tr>
+                  <tr><td>Size</td><td>{sizeLabel(client.size)}</td></tr>
+                  <tr><td>Fee</td><td><b>Waiting for the quote</b></td></tr>
+                </tbody>
+              </table></div>
+              <p className="meta" style={{ marginTop: 12 }}>Extra Large clients are priced by quote. We&apos;ve asked the DPO Copilot team; you&apos;ll get an email when the quote is ready, then pay it on this page. {contacts.length ? <>The portal invitation to <b>{contacts.map((c) => c.email).join(", ")}</b> is sent once it&apos;s paid.</> : "Portal invitations for this client are sent once it's paid."}</p>
+            </div>
+          ) : (
           <div className="panel" style={{ maxWidth: 560 }}>
             <div className="tbl-wrap"><table className="register">
               <tbody>
                 <tr><td>Client</td><td><b>{client.name}</b></td></tr>
                 <tr><td>Size</td><td>{sizeLabel(client.size)}</td></tr>
-                <tr><td>Client onboarding fee</td><td className="num"><b>{money(Number(client.checkout_amount))}</b></td></tr>
+                <tr><td>{client.quote_requested_at ? "Quoted fee" : "Client onboarding fee"}</td><td className="num"><b>{money(Number(client.checkout_amount))}</b></td></tr>
               </tbody>
             </table></div>
             <p className="meta" style={{ marginTop: 12 }}>
@@ -52,6 +65,7 @@ export default async function Checkout({ params, searchParams }: { params: Promi
             </p>
             <form action={pay}><Hidden values={{ client_id: clientId }} /><Submit>Pay {money(Number(client.checkout_amount))} with Paystack</Submit></form>
           </div>
+          )}
         </>
       )}
     </>

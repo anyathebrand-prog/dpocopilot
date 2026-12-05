@@ -39,7 +39,8 @@ All V1 must-haves (F1–F18): firm workspace and roles, multi-client dashboard w
 
 ## Fonts
 
-- **Rocpar** (headings on the public pages, `public/fonts/Rocpar.otf`) is licensed "Free for Personal Use" only. Buy a commercial licence (exfont.com/rocpar.font) before launch.
+- **Bricolage Grotesque** (headlines: page titles, hero, big numbers) and **Outfit** (headings: h2, h3, card titles) are open-licensed (SIL OFL) and self-hosted from npm (`@fontsource/bricolage-grotesque`, `@fontsource/outfit`, imported in `app/layout.tsx`), so browsers make no request to Google. Set once in `app/globals.css` as `--font-headline` and `--font-heading`.
+- **Rocpar** (`public/fonts/Rocpar.otf`, "Free for Personal Use" only) is now used only by the brochure script (`scripts/brochure`). Buy a commercial licence (exfont.com/rocpar.font) or switch the brochure before reusing it.
 - **Geist Pixel Circle** (`public/fonts/`) is open-licensed (SIL OFL).
 - Inter and BubbledotICG-FinePos load from Google Fonts and OnlineWebFonts. Self-host them before launch to meet the "no assets from outside Nigeria" rule, and check Bubbledot's licence.
 

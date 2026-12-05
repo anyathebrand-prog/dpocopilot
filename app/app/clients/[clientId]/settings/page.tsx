@@ -26,7 +26,7 @@ async function saveDetails(fd: FormData) {
   const { user, client } = await manager(fd);
   const subjects = Number(str(fd, "data_subjects_count") || client.data_subjects_count || 0), depts = Number(str(fd, "departments_count") || client.departments_count || 0);
   if (![subjects, depts].every((n) => Number.isInteger(n) && n >= 0 && n <= 1e9)) redirect(flash(path(client.id), "Enter whole numbers for data subjects and departments.", "error"));
-  const size = str(fd, "data_subjects_count") || str(fd, "departments_count") ? sizeFor(subjects, depts) : client.size;
+  const size = str(fd, "departments_count") ? sizeFor(depts) : client.size; // departments alone set the size
   const newName = str(fd, "name");
   const site = str(fd, "website"), website = site ? websiteUrl(site) : null;
   if (site && !website) redirect(flash(path(client.id), "Enter the website like example.com or https://example.com.", "error"));
@@ -151,9 +151,9 @@ export default async function Settings({ params, searchParams }: { params: Promi
           <Field label="Website" help="Checked for a cookie Accept and Reject choice, consent screens and a privacy notice; see the client's overview."><input name="website" defaultValue={client.website ?? ""} placeholder="example.com" inputMode="url" /></Field>
           <div className="row">
             <Field label="Number of data subjects"><input type="number" name="data_subjects_count" min={0} defaultValue={client.data_subjects_count ?? ""} style={{ width: 180 }} /></Field>
-            <Field label="Number of departments"><input type="number" name="departments_count" min={0} defaultValue={client.departments_count ?? ""} style={{ width: 140 }} /></Field>
+            <Field label="Number of departments or units"><input type="number" name="departments_count" min={0} defaultValue={client.departments_count ?? ""} style={{ width: 160 }} /></Field>
           </div>
-          <p className="meta">Size: <b>{sizeLabel(client.size) || "not set"}</b>. Changing these doesn&apos;t change the fee already set for this client.</p>
+          <p className="meta">Size: <b>{sizeLabel(client.size) || "not set"}</b>, from the number of departments or units. Changing it doesn&apos;t change the fee already set for this client.</p>
           <Field label="CAR filing due date"><input type="date" name="car_filing_due_on" defaultValue={client.car_filing_due_on ?? ""} /></Field>
           <Submit className="btn secondary">Save details</Submit>
         </form>
