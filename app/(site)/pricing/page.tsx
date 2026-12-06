@@ -26,7 +26,7 @@ const PLANS: Plan[] = [
 const SIZES: { name: string; price: string | null; depts: string }[] = [
   { name: "Small", price: "₦600,000", depts: "1 to 5" },
   { name: "Medium", price: "₦1,000,000", depts: "6 to 10" },
-  { name: "Large", price: "₦2,000,000", depts: "11 to 15" },
+  { name: "Large", price: "₦1,500,000", depts: "11 to 15" },
   { name: "Extra Large", price: null, depts: "16 and above" },
 ];
 
