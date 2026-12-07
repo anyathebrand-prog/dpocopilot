@@ -160,7 +160,7 @@ export async function requireClient(clientId: string, opts: { write?: boolean; u
   }
   const u = await requireFirm();
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) redirect("/forbidden");
-  const client = await one(`select c.*, c.subscription_ends::text as sub_ends, (c.checkout_amount is not null and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')) as unpaid
+  const client = await one(`select c.*, c.subscription_ends::text as sub_ends, ((c.checkout_amount is not null or c.quote_requested_at is not null) and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')) as unpaid
     from clients c where c.id = $3 and ${clientScope(u)}`, [...scopeArgs(u), clientId]);
   if (!client) redirect("/forbidden");
   if (client.unpaid && !opts.unpaid) redirect(`/app/clients/${client.id}/checkout`);
@@ -180,7 +180,9 @@ export async function audit(u: Pick<User, "id" | "firm_id" | "role" | "kind"> | 
  * Email/SMS carry no compliance content — only "log in to view" (TRD §9.1).
  * Email goes out through Resend when configured (lib/email.ts); SMS has no provider yet. Every message is recorded in outbound_messages.
  */
-export async function send(channel: "email" | "sms", recipient: string, template: string, devText: string, opts: { body?: string; attachments?: string[]; html?: string; brand?: string; files?: RawFile[] } = {}) {
+// `secret`: a value in the text (a password reset link token) that is never written to the server log once email is on
+// (with email off, in development, the log is the only way to read it).
+export async function send(channel: "email" | "sms", recipient: string, template: string, devText: string, opts: { body?: string; attachments?: string[]; html?: string; brand?: string; files?: RawFile[]; secret?: string } = {}) {
   // body/attachments: kept only for messages that must carry content (e.g. a data subject's response and its evidence files).
   const m = await one<{ id: string }>("insert into outbound_messages (channel, recipient, template_key, body, attachments) values ($1,$2,$3,$4,$5) returning id",
     [channel, recipient, template, opts.body ?? null, opts.attachments?.length ? JSON.stringify(opts.attachments) : null]);
@@ -189,7 +191,8 @@ export async function send(channel: "email" | "sms", recipient: string, template
     const ok = await deliver(recipient, template, opts.body ?? devText, opts.body ? devText : null, opts.attachments ?? [], opts.html, opts.brand, opts.files);
     await q("update outbound_messages set status = $2 where id = $1", [m!.id, ok ? "sent" : "failed"]);
   }
-  console.log(`[outbound ${channel} → ${recipient}] ${template}: ${devText}${opts.attachments?.length ? ` (+${opts.attachments.length} attachment${opts.attachments.length === 1 ? "" : "s"})` : ""}`);
+  const logged = opts.secret && emailOn() ? devText.split(opts.secret).join("[hidden]") : devText;
+  console.log(`[outbound ${channel} → ${recipient}] ${template}: ${logged}${opts.attachments?.length ? ` (+${opts.attachments.length} attachment${opts.attachments.length === 1 ? "" : "s"})` : ""}`);
 }
 
 /** In-app alerts. Breach recipients: assigned team + every Lead Consultant and Firm Admin (FLAG-8 default). */

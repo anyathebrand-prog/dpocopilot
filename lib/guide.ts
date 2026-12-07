@@ -20,6 +20,11 @@ const FIRM: Guide = {
         "Tick Trust this device for 30 days to skip the code on that computer. Don't tick it on a shared computer.",
         "If you prefer an authenticator app, set it up from Account; you will then use the app's code instead of the email.",
         "Lead Consultants and Associates sign in with email and password only."] },
+      { name: "Forgot your password", what: "Choose a new password from the sign-in page.", steps: [
+        "On the sign-in page select Forgot your password?, enter the email you sign in with and select Email me a link.",
+        "Open the link in the email within 1 hour and choose a new password (at least 10 characters). The link works once; asking again cancels the earlier link.",
+        "You are signed out everywhere and trusted devices are forgotten. Sign in with the new password; Firm Admins still enter their 6-digit code.",
+        "We also email you to say the password was changed. If you didn't do it, reset it again straight away and tell your Firm Admin."] },
       { name: "Roles", what: "What each person in a DPCO firm can do.", steps: [
         "Firm Admin: everything, including the team, firm profile, subscription, payouts, import, risk model and activity log.",
         "Lead Consultant: works on all clients and approves documents, DPIAs and Solo DPO work.",
@@ -38,7 +43,8 @@ const FIRM: Guide = {
     ] },
     { title: "Clients", items: [
       { name: "Add a client", what: "Clients → Add client.", steps: [
-        "Enter the organisation's name, sector, number of data subjects and departments, its website (optional) and the client contact's name and email.",
+        "Enter the organisation's name, sector, number of departments or units, number of data subjects (optional), its website (optional) and the client contact's name and email.",
+        "The number of departments or units sets the client's size and fee: Small 1 to 5, Medium 6 to 10, Large 11 to 15. Extra Large (16 and above) is priced by quote: we email you the amount, then you pay it on the client's checkout page.",
         "The contact is emailed an invitation to the client portal.",
         "If a fee applies, complete the client's checkout before their workspace opens."] },
       { name: "Client overview", what: "The client's home page in your workspace.", steps: [
@@ -184,6 +190,9 @@ const CLIENT: Guide = {
       { name: "Your invitation", what: "Your DPCO invites you by email.", steps: [
         "Open the link in the email and create a password. The invitation is for your email address only.",
         "After that, sign in at any time with your email and password. Change your password from your account (your name at the top of the page)."] },
+      { name: "Forgot your password", what: "Choose a new password from the sign-in page.", steps: [
+        "On the sign-in page select Forgot your password?, enter your email and select Email me a link.",
+        "Open the link in the email within 1 hour and choose a new password. Then sign in with it."] },
     ] },
     { title: "Home", items: [
       { name: "Compliance score", what: "How your organisation is doing, as a percentage.", steps: [

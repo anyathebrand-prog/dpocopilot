@@ -1,4 +1,4 @@
-/* Homepage sections in the hero's style: stacked dark cards, Rocpar headings with a white-to-blue second line,
+/* Homepage sections in the hero's style: stacked dark cards, Bricolage Grotesque / Outfit headings with a white-to-blue second line,
    neumorphic icon nodes, light-blue accents, beam motion. Lives inside the page's .bh wrapper. */
 
 .bh .hp-card {
@@ -17,7 +17,7 @@
 /* Headings */
 .bh .hp-head { text-align: center; margin-bottom: clamp(36px, 6vw, 60px); }
 .bh .hp-kicker { display: inline-flex; align-items: center; padding: 6px 16px; border-radius: 999px; background: var(--page-pill-bg); border: 1px solid var(--page-pill-border); color: var(--page-pill-ink); font-size: 0.8rem; font-weight: 500; }
-.bh .hp-h2 { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; font-size: clamp(1.25rem, 3.1vw, 2.4rem); line-height: 1.25; letter-spacing: 0.02em; color: var(--page-ink); margin: 20px auto 0; }
+.bh .hp-h2 { font-family: var(--font-headline); font-weight: 700; font-size: clamp(1.25rem, 3.1vw, 2.4rem); line-height: 1.2; letter-spacing: -0.02em; color: var(--page-ink); margin: 20px auto 0; }
 .bh .hp-h2 strong { display: block; font-weight: 400; margin-top: 6px; background: linear-gradient(to right, var(--page-grad-a), var(--page-grad-b)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .bh .hp-h2.big { font-size: clamp(1.8rem, 5vw, 3.6rem); }
 .bh .hp-sub { font-size: 0.95rem; line-height: 1.65; color: var(--page-muted); max-width: 560px; margin: 18px auto 0; }
@@ -113,7 +113,7 @@
 /* Stats */
 .bh .hp-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: clamp(40px, 6vw, 64px); }
 .bh .hp-stat { display: flex; flex-direction: column; gap: 8px; padding: 26px 22px; border-radius: 16px; background: #111118; border: 1px solid var(--border); text-align: left; }
-.bh .hp-stat-v { font-family: "Rocpar", "Inter", sans-serif; font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1; letter-spacing: 0.02em; background: linear-gradient(to right, #ffffff, #cfe3ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.bh .hp-stat-v { font-family: var(--font-headline); font-weight: 700; font-size: clamp(2rem, 3.6vw, 2.8rem); line-height: 1; letter-spacing: -0.02em; background: linear-gradient(to right, #ffffff, #cfe3ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 .bh .hp-stat-v small { font-family: "Inter", sans-serif; font-size: 0.4em; margin-left: 6px; letter-spacing: 0; }
 .bh .hp-stat-l { font-size: 0.85rem; color: rgba(255, 255, 255, 0.85); }
 

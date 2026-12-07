@@ -48,7 +48,7 @@ export async function fillDemo(firmId: string) {
   for (const c of CLIENTS) {
     if (await one("select 1 from clients where firm_id = $1 and name = $2", [firmId, c.name])) continue;
     await tx(async (t) => {
-      const id = await insertClient(t, firmId, by, { name: c.name, sector: c.sector, size: sizeFor(c.subjects, c.departments), car_filing_due_on: `${new Date().getFullYear() + 1}-03-31` });
+      const id = await insertClient(t, firmId, by, { name: c.name, sector: c.sector, size: sizeFor(c.departments), car_filing_due_on: `${new Date().getFullYear() + 1}-03-31` });
       await t.query("update clients set data_subjects_count = $2, departments_count = $3, status = 'active', subscription_ends = $4::date where id = $1", [id, c.subjects, c.departments, day(365)]);
       for (const [type, name, sensitive] of c.inventory)
         await t.query("insert into inventory_items (firm_id, client_id, item_type, name, is_sensitive, source) values ($1,$2,$3,$4,$5,'manual')", [firmId, id, type, name, !!sensitive]);

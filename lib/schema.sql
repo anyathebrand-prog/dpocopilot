@@ -1334,3 +1334,18 @@ alter table proposals add column if not exists custom_text text;
 alter table clients add column if not exists website text;
 alter table clients add column if not exists website_check jsonb;
 alter table firms add column if not exists website_check jsonb;
+
+-- Forgot password: a one-time link emailed to the user (1 hour). Only the token's hash is stored; a new request,
+-- or using a link, cancels every other open link for that user.
+create table if not exists password_resets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists password_resets_user on password_resets (user_id, created_at desc);
+-- Extra Large clients (16+ departments) are priced by quote: set when the DPCO adds one while checkout is on. The
+-- Secretary then sets checkout_amount (the quote); the client is unpaid, with invitations held, until it's paid.
+alter table clients add column if not exists quote_requested_at timestamptz;

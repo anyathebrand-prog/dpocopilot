@@ -32,6 +32,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<R
             <form action={signIn}>
               <label className="sp-field"><span>Email</span><input type="email" name="email" autoComplete="email" required /></label>
               <label className="sp-field"><span>Password</span><input type="password" name="password" autoComplete="current-password" required /></label>
+              <p className="sp-forgot"><Link href="/sign-in/forgot">Forgot your password?</Link></p>
               <div className="sp-submit"><Submit className="btn-cta">Sign in <ArrowRight aria-hidden /></Submit></div>
             </form>
           </Reveal>

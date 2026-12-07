@@ -4,7 +4,7 @@ import { fmtWAT } from "@/lib/rules";
 import { PageHead, Empty } from "@/components/ui";
 import { COUNTRY } from "@/lib/country";
 
-const ACTIONS = ["create", "update", "archive", "submit_for_review", "approve", "sign", "export", "import", "login", "login_failed", "logout", "ai_generate", "classify", "role_change", "deactivate", "invite"];
+const ACTIONS = ["create", "update", "archive", "submit_for_review", "approve", "sign", "export", "import", "login", "login_failed", "password_reset_requested", "logout", "ai_generate", "classify", "role_change", "deactivate", "invite"];
 
 /** FR14.5: read-only, filterable. The table itself rejects updates and deletes. */
 export default async function Activity({ searchParams }: { searchParams: Promise<Record<string, string>> }) {

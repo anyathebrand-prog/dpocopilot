@@ -10,13 +10,17 @@
   --red-700: #b42318; --red-800: #8f1b12; --red-50: #fdecea;
   --sans: "Atkinson Hyperlegible Next", "Segoe UI", Roboto, Arial, sans-serif;
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  /* Headlines (page titles, hero, big numbers) and headings (h2, h3, card titles); self-hosted via @fontsource in app/layout.tsx */
+  --font-headline: "Bricolage Grotesque", "Inter", "Segoe UI", sans-serif;
+  --font-heading: "Outfit", "Inter", "Segoe UI", sans-serif;
   --float: 0 8px 24px rgba(27, 36, 51, 0.16);
 }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--paper); color: var(--ink-900); font: 400 16px/24px var(--sans); }
-h1 { font-size: 28px; line-height: 36px; margin: 0 0 8px; }
+h1 { font-family: var(--font-headline); letter-spacing: -0.01em; font-size: 28px; line-height: 36px; margin: 0 0 8px; }
+h2, h3 { font-family: var(--font-heading); }
 h2 { font-size: 22px; line-height: 30px; margin: 32px 0 12px; }
 h3 { font-size: 18px; line-height: 26px; font-weight: 600; margin: 24px 0 8px; }
 p { margin: 0 0 12px; max-width: 80ch; }

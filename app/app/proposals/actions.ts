@@ -4,7 +4,7 @@ import { addSoloClient, insertClient } from "@/lib/clients";
 import { ndpcBlock } from "@/lib/ndpc-guard";
 import { requireFirm, audit, send } from "@/lib/auth";
 import { q, one, tx } from "@/lib/db";
-import { feeFor } from "@/lib/checkout";
+import { feeFor, quoteNeeded, requestQuote } from "@/lib/checkout";
 import { sizeFor } from "@/lib/client-size";
 import { countryOf } from "@/lib/country";
 import { str, opt, flash } from "@/lib/form";
@@ -221,12 +221,14 @@ export async function invoiceFromProposal(fd: FormData) {
   if (!p) redirect("/forbidden");
   const lines: Line[] = p.lines ?? [];
   if (!lines.length) redirect(flash(`/app/proposals/${p.id}`, "Add at least one service with a fee and save the proposal first.", "error"));
+  let quoteFor: string | null = null; // a new Extra Large client: ask the Secretary for its quote once it exists
   const r = await tx(async (t) => {
     let c = (await t.query<{ id: string; country: string }>("select id, country from clients where firm_id = $1 and lower(name) = lower($2) and archived_at is null order by created_at limit 1", [u.firm_id, p.client_name])).rows[0];
     if (!c) {
-      const depts = units(p.departments).length, size = sizeFor(Number(p.subjects_count ?? 0), depts), fee = await feeFor(size);
+      const depts = units(p.departments).length, size = sizeFor(depts), fee = await feeFor(size), quote = quoteNeeded(size);
       const id = await insertClient(t, u.firm_id, u.id, { name: p.client_name, sector: p.sector ?? null, size });
-      await t.query("update clients set data_subjects_count = $2, departments_count = $3, checkout_amount = $4 where id = $1", [id, p.subjects_count ?? null, depts, fee || null]);
+      await t.query("update clients set data_subjects_count = $2, departments_count = $3, checkout_amount = $4, quote_requested_at = $5 where id = $1", [id, p.subjects_count ?? null, depts, fee || null, quote ? new Date() : null]);
+      if (quote) quoteFor = id;
       if (u.membership_id) await t.query("insert into client_assignments (client_id, membership_id) values ($1,$2) on conflict do nothing", [id, u.membership_id]);
       if (p.email) await t.query("insert into client_contacts (firm_id, client_id, name, email) values ($1,$2,$3,$4)", [u.firm_id, id, p.contact_name || p.email, String(p.email).toLowerCase()]);
       await audit(u, "create", "client", id, { client_id: id, details: { from_proposal: p.id } }, t);
@@ -240,7 +242,8 @@ export async function invoiceFromProposal(fd: FormData) {
     await audit(u, "create", "invoice", inv.id, { client_id: c.id, details: { from_proposal: p.id } }, t);
     return { number, id: inv.id };
   });
-  redirect(flash("/app/billing", `Invoice ${r.number} created from proposal ${p.number}. Click its number below to open the PDF.`));
+  if (quoteFor) await requestQuote(quoteFor);
+  redirect(flash("/app/billing", `Invoice ${r.number} created from proposal ${p.number}. Click its number below to open the PDF.${quoteFor ? " The new client is Extra Large, so its DPO Copilot fee is by quote: we'll email you when it's ready." : ""}`));
 }
 
 /** Remove one of the firm's own proposal templates. Proposals already written from it keep their text. */

@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { TIERS, type Tier } from "./firm-tiers";
-import { SIZES } from "./checkout";
+import { PRICED_SIZES } from "./checkout";
 import { q, one, tx } from "./db";
 import { requireSecretary, audit } from "./auth";
 import { splitSections, CAR_CATEGORIES } from "./rules";
@@ -61,7 +61,7 @@ export async function saveDsarDays(fd: FormData) {
 /** Client onboarding fees per size band (naira). Take effect immediately for clients added from now on. */
 export async function saveClientFees(fd: FormData) {
   await requireSecretary();
-  const fees: [string, number][] = SIZES.map(([k]) => [k, Number(str(fd, k).replace(/,/g, "") || 0)]);
+  const fees: [string, number][] = PRICED_SIZES.map(([k]) => [k, Number(str(fd, k).replace(/,/g, "") || 0)]);
   if (fees.some(([, n]) => !Number.isFinite(n) || n < 0 || n > 100_000_000)) redirect(flash("/secretary/settings", "Enter each fee as an amount in naira (0 for no fee).", "error"));
   for (const [k, n] of fees) await q("update platform_settings set published_value = $2 where key = $1", [`client_fee_${k}`, String(Math.round(n * 100) / 100)]);
   await log("update", "platform_setting", "client_fees", Object.fromEntries(fees));

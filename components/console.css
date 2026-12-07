@@ -1,6 +1,5 @@
 /* Signed-in consoles (Secretary, firm workspace, client portal, account) in the public site's style: navy sidebar
-   with the teal logo, white page, Rocpar headings, navy cards for rows, tables and forms, pill buttons. Scoped to .cx. */
-@font-face { font-family: "Rocpar"; src: url("/fonts/Rocpar.otf") format("opentype"); font-weight: 400; font-display: swap; }
+   with the teal logo, white page, Bricolage Grotesque / Outfit headings, navy cards for rows, tables and forms, pill buttons. Scoped to .cx. */
 
 .cx {
   --cx-navy: #0b1220; --cx-navy-2: #111a2e; --cx-line: rgba(255, 255, 255, 0.08); --cx-ink: #0b1220; --cx-muted: #4b5567;
@@ -31,8 +30,8 @@
 
 /* Headings */
 .cx .content { max-width: 1180px; }
-.cx h1 { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; font-size: clamp(24px, 3vw, 34px); letter-spacing: 0.03em; color: var(--cx-ink); line-height: 1.2; }
-.cx h2 { font-family: "Rocpar", "Inter", sans-serif; font-weight: 400; font-size: 20px; letter-spacing: 0.04em; color: var(--cx-blue-dark); margin-top: 40px; }
+.cx h1 { font-family: var(--font-headline); font-weight: 700; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.02em; color: var(--cx-ink); line-height: 1.2; }
+.cx h2 { font-family: var(--font-heading); font-weight: 600; font-size: 20px; letter-spacing: -0.005em; color: var(--cx-blue-dark); margin-top: 40px; }
 .cx h3 { font-weight: 600; }
 .cx .meta, .cx .caption { color: var(--cx-muted); }
 
