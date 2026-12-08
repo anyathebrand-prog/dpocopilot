@@ -25,6 +25,10 @@ const FIRM: Guide = {
         "Open the link in the email within 1 hour and choose a new password (at least 10 characters). The link works once; asking again cancels the earlier link.",
         "You are signed out everywhere and trusted devices are forgotten. Sign in with the new password; Firm Admins still enter their 6-digit code.",
         "We also email you to say the password was changed. If you didn't do it, reset it again straight away and tell your Firm Admin."] },
+      { name: "Guided tour", what: "A short tour of the workspace that starts by itself the first time you sign in.", steps: [
+        "It opens each part of the workspace in turn, highlights it and explains what it's for, moving on by itself. Hover over the card to hold a step.",
+        "Use Pause, Back and Next to go at your own pace, or Skip tour to close it. It only shows what your role can open.",
+        "Take it again any time from Help → Take the tour."] },
       { name: "Roles", what: "What each person in a DPCO firm can do.", steps: [
         "Firm Admin: everything, including the team, firm profile, subscription, payouts, import, risk model and activity log.",
         "Lead Consultant: works on all clients and approves documents, DPIAs and Solo DPO work.",
@@ -193,6 +197,11 @@ const CLIENT: Guide = {
       { name: "Forgot your password", what: "Choose a new password from the sign-in page.", steps: [
         "On the sign-in page select Forgot your password?, enter your email and select Email me a link.",
         "Open the link in the email within 1 hour and choose a new password. Then sign in with it."] },
+    ] },
+    { title: "Guided tour", items: [
+      { name: "Guided tour", what: "A short tour of the portal that starts by itself the first time you sign in.", steps: [
+        "It opens each part of the portal in turn, highlights it and explains what it's for, moving on by itself. Use Pause, Back and Next, or Skip tour to close it.",
+        "Take it again any time from Help → Take the tour."] },
     ] },
     { title: "Home", items: [
       { name: "Compliance score", what: "How your organisation is doing, as a percentage.", steps: [

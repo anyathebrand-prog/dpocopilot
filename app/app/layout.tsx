@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Users, ListChecks, Calendar, MessageSquareText, Upload, Settings, Bell, Menu, LayoutList, LogOut, Building2, Receipt, FileSignature, BookOpen, Mail, SearchCheck, UserCheck, Wallet, Banknote, Scale } from "lucide-react";
-import { requireFirm, isAdmin, canApprove, ROLE_LABEL, planName } from "@/lib/auth";
+import { requireFirm, isAdmin, canApprove, ROLE_LABEL, planName, clientScope, scopeArgs } from "@/lib/auth";
+import { Tour } from "@/components/tour";
+import { firmTour } from "@/lib/tour";
 import { one } from "@/lib/db";
 import { signOut } from "@/lib/auth-actions";
 import { NavLink } from "@/components/client";
@@ -17,6 +19,11 @@ export default async function FirmLayout({ children }: { children: ReactNode }) 
   const u = await requireFirm();
   const n = await one<{ n: number }>("select count(*)::int as n from notifications where recipient_user_id = $1 and read_at is null", [u.id]);
   const sub = await subscriptionOf(u), left = sub.ends ? daysUntil(sub.ends, todayWAT()) : null;
+  // Guided tour: starts by itself until finished or skipped once; it opens the oldest client the user can see that is paid for.
+  const t = await one<{ seen: string | null; client: string | null }>(`select (select tour_seen_at from users where id = $3) as seen,
+      (select c.id from clients c where ${clientScope(u)} and c.archived_at is null
+        and not ((c.checkout_amount is not null or c.quote_requested_at is not null) and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid'))
+        order by c.created_at limit 1) as client`, [...scopeArgs(u), u.id]);
   return (
     <div className="shell cx">
       {/* Inter, as on the public site. React hoists this into <head>. */}
@@ -71,6 +78,7 @@ export default async function FirmLayout({ children }: { children: ReactNode }) 
           {children}
         </main>
       </div>
+      <Tour steps={firmTour(u, { subscription: !!sub.ends, clientId: t?.client ?? null })} autoStart={!t?.seen} />
     </div>
   );
 }

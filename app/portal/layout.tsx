@@ -9,6 +9,8 @@ import "@/components/console.css";
 import { INSTALL } from "@/lib/install";
 import { Banner } from "@/components/ui";
 import { fmtDate, todayWAT } from "@/lib/rules";
+import { Tour } from "@/components/tour";
+import { portalTour } from "@/lib/tour";
 
 /** Client portal in the same frame as the firm workspace: navy sidebar with icon nav, top bar with account and sign out. */
 export default async function PortalLayout({ children }: { children: ReactNode }) {
@@ -23,6 +25,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       (select count(*)::int from assessments a where a.client_id = c.id and a.kind = 'tia' and ((a.status = 'approved' and a.client_signed_at is null) or (a.status = 'draft' and a.evidence_requested_at is not null))) as transfers,
       (select count(*)::int from dsars d where d.client_id = c.id and d.status = 'open' and (d.id_status = 'not_verified' or d.department is null)) as unverified
     from clients c where c.id = $1`, [u.client_id]);
+  const seen = (await one<{ s: string | null }>("select tour_seen_at as s from users where id = $1", [u.id]))?.s ?? null;
   const badge = (n: number) => (n ? <span className="chip neutral num" aria-label={`${n} need attention`}>{n}</span> : null);
   return (
     <div className="shell cx">
@@ -73,6 +76,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
         </header>
         <main id="main" className="content">{inGrace && <Banner kind="warn">Your organisation&apos;s subscription ended on {fmtDate(subEnds!)}. The portal is read-only until {u.firm_name} renews it.</Banner>}{children}</main>
       </div>
+      <Tour steps={portalTour()} autoStart={!seen} />
     </div>
   );
 }
