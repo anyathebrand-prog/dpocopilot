@@ -75,6 +75,8 @@
 @keyframes vic-rise { from { opacity: 0; transform: translateY(16px); } }
 @keyframes vic-out { to { opacity: 0; transform: translateY(10px); visibility: hidden; } }
 @keyframes vic-pulse { 50% { box-shadow: 0 0 0 3px #2a6aa8, 0 0 0 12px rgba(42, 106, 168, 0); } }
+.vic-ring.on-dark { box-shadow: 0 0 0 3px #8fd3ff, 0 0 0 7px rgba(143, 211, 255, .3); animation-name: vic-pulse-dark; } /* the navy side menu */
+@keyframes vic-pulse-dark { 50% { box-shadow: 0 0 0 3px #8fd3ff, 0 0 0 12px rgba(143, 211, 255, 0); } }
 @keyframes vic-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
 @keyframes vic-bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
 

@@ -201,10 +201,13 @@ const CLIENT: Guide = {
         "On the sign-in page select Forgot your password?, enter your email and select Email me a link.",
         "Open the link in the email within 1 hour and choose a new password. Then sign in with it."] },
     ] },
-    { title: "Guided tour", items: [
-      { name: "Guided tour", what: "A short tour of the portal that starts by itself the first time you sign in.", steps: [
-        "It opens each part of the portal in turn, highlights it and explains what it's for, moving on by itself. Use Pause, Back and Next, or Skip tour to close it.",
-        "Take it again any time from Help → Take the tour."] },
+    { title: "Vic, your guide", items: [
+      { name: "Vic, your guide", what: "Vic, your Pilot, says hello the first time you open the portal and helps you get started.", steps: [
+        "Choose Answer the onboarding questions, Show me around or Exit to dashboard.",
+        "Answer the onboarding questions opens your questionnaire; when you're ready, Vic shows you around the rest of the portal.",
+        "Show me around goes through each page in menu order: a card in the corner says what the page is for and a pulsing ring marks the next page in the menu. Select it or Next. The page works as normal.",
+        "Minimise Vic to a button in the corner, or Exit guide to close it. If you go elsewhere, Back to the guide returns you to where you were.",
+        "Call Vic back any time from Help → Ask Vic. Help → Take the tour is a short tour that moves on by itself."] },
     ] },
     { title: "Home", items: [
       { name: "Compliance score", what: "How your organisation is doing, as a percentage.", steps: [

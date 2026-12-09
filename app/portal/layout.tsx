@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { CircleHelp, House, ListChecks, Database, CalendarClock, FileText, Upload, Receipt, ClipboardList, ShieldAlert, UserSearch, BadgeCheck, NotebookPen, Menu, LogOut, Building, Globe, TrendingUp, FileSearch, Scale, Wrench, GraduationCap } from "lucide-react";
 import { requireContact } from "@/lib/auth";
 import { one } from "@/lib/db";
@@ -10,6 +10,7 @@ import { INSTALL } from "@/lib/install";
 import { Banner } from "@/components/ui";
 import { fmtDate, todayWAT } from "@/lib/rules";
 import { Tour } from "@/components/tour";
+import { Vic } from "@/components/vic";
 import { portalTour } from "@/lib/tour";
 
 /** Client portal in the same frame as the firm workspace: navy sidebar with icon nav, top bar with account and sign out. */
@@ -76,7 +77,9 @@ export default async function PortalLayout({ children }: { children: ReactNode }
         </header>
         <main id="main" className="content">{inGrace && <Banner kind="warn">Your organisation&apos;s subscription ended on {fmtDate(subEnds!)}. The portal is read-only until {u.firm_name} renews it.</Banner>}{children}</main>
       </div>
-      <Tour steps={portalTour()} autoStart={!seen} />
+      {/* Vic says hello on Home until answered once (tour_seen_at); Help → Take the tour is the automatic tour. */}
+      <Tour steps={portalTour()} autoStart={false} />
+      <Suspense fallback={null}><Vic who={u.id} area="portal" welcome={!seen} /></Suspense>
     </div>
   );
 }

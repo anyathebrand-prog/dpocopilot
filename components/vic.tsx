@@ -2,13 +2,14 @@
 // Vic, the guide. The first time a DPCO opens the dashboard Vic pops up and offers to import existing clients, add a new
 // client or leave them to it. Then Vic follows them page by page: a card in the corner says what to do, and a pulsing ring
 // marks the button or menu item to select next. Nothing is blocked: they use the page as normal and Vic keeps up.
+// In the client portal Vic offers to help with the onboarding questions or show them around, page by page in menu order.
 // The journey is kept per user in this browser (localStorage), so it carries on after Paystack or a reload.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, Minus, X, Upload, UserPlus, Compass } from "lucide-react";
+import { ArrowRight, Minus, X, Upload, UserPlus, Compass, ClipboardList } from "lucide-react";
 import { VicFace } from "./vic-face";
-import { CLIENT_MODULES, moduleAt } from "@/lib/vic";
+import { CLIENT_MODULES, moduleAt, PORTAL_MODULES, portalModuleAt } from "@/lib/vic";
 import { finishTour } from "@/lib/tour-actions";
 import "./vic.css";
 
@@ -17,11 +18,27 @@ const TOUR = "dpoc-tour-start"; // window event that starts the workspace tour (
 const HUSH = "dpoc-vic-hush:"; // sessionStorage, per user: the welcome was answered in this tab (until the server's record reaches the page)
 const MIN = "dpoc-vic-min:"; // sessionStorage, per user: the card is minimised
 
-type Mode = "import" | "add";
+type Mode = "import" | "add" | "answers" | "walk"; // workspace: import, add; portal: answers (onboarding questions first), walk
 type Journey = { mode: Mode; client?: string; last?: string };
-type Step = { title: string; say: string; kicker?: string; ring?: string; next?: { label: string; href: string }; end?: boolean };
+type Step = { title: string; say: string; kicker?: string; ring?: string; next?: { label: string; href: string; mode?: Mode }; end?: boolean }; // next.mode: Next also changes the journey
 
 const navLink = (href: string) => `.client-nav a[href="${href}"]`;
+const sideLink = (href: string) => `.sidebar .nav a[href="${href}"]`;
+
+/** The client portal: each page in menu order, ringing the next one in the menu. */
+function portalStepFor(j: Journey, path: string): Step | null {
+  const mod = portalModuleAt(path);
+  if (!mod) return null;
+  if (j.mode === "answers" && mod.path === "/portal/questionnaire") return { title: "Your onboarding questions", next: { label: "Show me around", href: "/portal", mode: "walk" },
+    say: "Answer the questions about how your organisation uses personal data. Each section saves on its own, so you can stop and come back any time; your DPCO builds your data map from your answers. When you're ready, I'll show you around the rest of the portal." };
+  const mods = PORTAL_MODULES.filter((x) => document.querySelector(sideLink(x.path))); // what this portal's menu shows
+  const k = mods.indexOf(mod), nx = mods[k + 1];
+  return {
+    kicker: k >= 0 ? `Your portal · ${k + 1} of ${mods.length}` : "Your portal", title: mod.name,
+    say: nx ? `${mod.say} Next, select ${nx.name}.` : `${mod.say} That's your whole portal: you know your way around now.`,
+    ring: nx && sideLink(nx.path), next: nx && { label: nx.name, href: nx.path }, end: !nx,
+  };
+}
 
 /** What Vic says on this page, from the journey, the address and what the page shows. Null: nothing to say here. */
 function stepFor(j: Journey, path: string, sp: URLSearchParams): { step: Step | null; client?: string } {
@@ -67,7 +84,8 @@ function stepFor(j: Journey, path: string, sp: URLSearchParams): { step: Step | 
   } };
 }
 
-export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; canAdd: boolean; canImport: boolean; welcome: boolean }) {
+export function Vic({ who, area = "firm", canAdd = false, canImport = false, welcome: auto }: { who: string; area?: "firm" | "portal"; canAdd?: boolean; canImport?: boolean; welcome: boolean }) {
+  const portal = area === "portal", home = portal ? "/portal" : "/app";
   const KEY = `dpoc-vic:${who}`, hush = HUSH + who, minKey = MIN + who;
   const path = usePathname(), params = useSearchParams(), router = useRouter(), search = params.toString();
   const [mounted, setMounted] = useState(false);
@@ -91,12 +109,12 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
     let j: Journey | null = null;
     try { j = JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { /* start afresh */ }
     if (j?.mode) setJourney(j);
-    else if (auto && window.location.pathname === "/app" && !sessionStorage.getItem(hush)) setWelcome(true);
+    else if (auto && window.location.pathname === home && !sessionStorage.getItem(hush)) setWelcome(true);
     setMin(sessionStorage.getItem(minKey) === "1");
     const open = () => { setBye(false); setWelcome(true); };
     window.addEventListener(OPEN, open);
     return () => window.removeEventListener(OPEN, open);
-  }, [KEY, auto, hush, minKey]);
+  }, [KEY, auto, hush, minKey, home]);
 
   // Work out what to say on this page. Pages stream in, so look again for a moment until what Vic points at is there.
   useEffect(() => {
@@ -104,14 +122,14 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
     if (!journey) return;
     setLooking(true);
     let tries = 0, t: ReturnType<typeof setTimeout>;
-    const clientPage = path.startsWith("/app/clients/") && path !== "/app/clients/new";
+    const clientPage = !portal && path.startsWith("/app/clients/") && path !== "/app/clients/new";
     const look = () => {
       if (clientPage && !document.querySelector('.client-nav, [data-vic="pay"], [data-vic="paid"], [data-vic="quote"]') && tries++ < 40) { t = setTimeout(look, 100); return; }
-      const { step: st, client } = stepFor(journey, path, new URLSearchParams(search));
+      const { step: st, client } = portal ? { step: portalStepFor(journey, path), client: undefined } : stepFor(journey, path, new URLSearchParams(search));
       const el = st?.ring ? document.querySelector<HTMLElement>(st.ring) : null;
       if (st?.ring && !el && tries++ < 40) { t = setTimeout(look, 100); return; }
       ring.current = el && el.getClientRects().length ? el : null; // hidden on this screen (a phone): no ring, the card's button still works
-      ring.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (!ring.current?.closest(".sidebar")) ring.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); // the side menu: don't pull the page up to it (phones)
       setRect(ring.current?.getBoundingClientRect() ?? null);
       setStep(st); setLooking(false);
       const last = path + (search ? `?${search}` : "");
@@ -142,11 +160,11 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
     finishTour().catch(() => {}); // answered: the welcome doesn't pop up by itself again
     sessionStorage.setItem(hush, "1");
     setWelcome(false);
-    if (c === "exit") { farewell(); if (path !== "/app") router.push("/app"); return; }
+    if (c === "exit") { farewell(); if (path !== home) router.push(home); return; }
     if (c === "tour") { save(null); window.dispatchEvent(new Event(TOUR)); return; }
     setMin(false); sessionStorage.removeItem(minKey);
     save({ mode: c });
-    router.push(c === "import" ? "/app/import?type=clients_contacts" : "/app");
+    router.push(c === "import" ? "/app/import?type=clients_contacts" : c === "answers" ? "/portal/questionnaire" : home);
   };
   const minimise = (v: boolean) => { setMin(v); if (v) sessionStorage.setItem(minKey, "1"); else sessionStorage.removeItem(minKey); };
 
@@ -168,13 +186,18 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
           <div className="vic-welcome" role="dialog" aria-modal="true" aria-labelledby="vic-hi" aria-describedby="vic-intro">
             <VicFace size={124} className="vic-bob" />
             <h2 id="vic-hi">Hi, this is Vic.</h2>
-            <p id="vic-intro">I&apos;ll be your Pilot. Welcome to DPO Copilot! {canAdd ? "I presume you'll wish to do a couple of things." : "Would you like me to show you around?"}</p>
-            <div className="vic-choices">
+            <p id="vic-intro">{portal ? "I'll be your Pilot. Welcome to your compliance portal! I presume you'll wish to do a couple of things."
+              : `I'll be your Pilot. Welcome to DPO Copilot! ${canAdd ? "I presume you'll wish to do a couple of things." : "Would you like me to show you around?"}`}</p>
+            {portal ? <div className="vic-choices">
+              <button ref={first} type="button" className="vic-btn" onClick={() => choose("answers")}><ClipboardList aria-hidden />Answer the onboarding questions</button>
+              <button type="button" className="vic-btn" onClick={() => choose("walk")}><Compass aria-hidden />Show me around</button>
+              <button type="button" className="vic-btn quiet" onClick={() => choose("exit")}>Exit to dashboard</button>
+            </div> : <div className="vic-choices">
               {canImport && <button ref={first} type="button" className="vic-btn" onClick={() => choose("import")}><Upload aria-hidden />Import existing clients</button>}
               {canAdd && <button ref={canImport ? undefined : first} type="button" className="vic-btn" onClick={() => choose("add")}><UserPlus aria-hidden />Add a new client</button>}
               {!canAdd && <button ref={first} type="button" className="vic-btn" onClick={() => choose("tour")}><Compass aria-hidden />Show me around</button>}
               <button type="button" className="vic-btn quiet" onClick={() => choose("exit")}>Exit to dashboard</button>
-            </div>
+            </div>}
           </div>
         </div>
       )}
@@ -187,7 +210,7 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
 
       {journey && step && !min && (
         <>
-          {rect && <div className="vic-ring" aria-hidden style={{ top: rect.top - R, left: rect.left - R, width: rect.width + R * 2, height: rect.height + R * 2 }} />}
+          {rect && <div className={`vic-ring${ring.current?.closest(".sidebar") ? " on-dark" : ""}`} aria-hidden style={{ top: rect.top - R, left: rect.left - R, width: rect.width + R * 2, height: rect.height + R * 2 }} />}
           <div key={path + step.title} className="vic-card" role="region" aria-label="Vic, your guide" aria-live="polite">
             <div className="vic-top">
               <VicFace size={48} />
@@ -199,7 +222,7 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
             <p>{step.say}</p>
             <div className="vic-foot">
               <button type="button" className="vic-btn quiet" onClick={farewell}>Exit guide</button>
-              {step.next ? <button type="button" className="vic-btn" onClick={() => router.push(step.next!.href)}>Next: {step.next.label}<ArrowRight aria-hidden /></button>
+              {step.next ? <button type="button" className="vic-btn" onClick={() => { if (step.next!.mode) save({ ...journey, mode: step.next!.mode }); router.push(step.next!.href); }}>Next: {step.next.label}<ArrowRight aria-hidden /></button>
                 : step.end ? <button type="button" className="vic-btn" onClick={farewell}>Finish</button> : null}
             </div>
           </div>

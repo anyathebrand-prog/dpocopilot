@@ -28,3 +28,35 @@ export function moduleAt(suffix: string) {
   for (const m of CLIENT_MODULES) if ((suffix === m.path || suffix.startsWith(m.path + "/")) && (!best || m.path.length > best.path.length)) best = m;
   return best;
 }
+
+// The client portal, in the order of its menu. Vic walks a client contact through it page by page.
+export const PORTAL_MODULES: VicModule[] = [
+  { path: "/portal", name: "Home", say: "Your home page: your compliance score, what your DPCO is waiting for from you, your website privacy check and the Semi-Annual Report." },
+  { path: "/portal/car", name: "CAR checklist", say: "Your Compliance Audit Return readiness: where each audit question stands for this year." },
+  { path: "/portal/performance", name: "CAR performance", say: "Your audit score and rating band over the years, with a PDF summary to download." },
+  { path: "/portal/ropa", name: "Data inventory (RoPA)", say: "Your Records of Processing Activities: each activity, why you do it, the data, who receives it and how long you keep it. Edit anything that has changed." },
+  { path: "/portal/deadlines", name: "Deadlines", say: "What's coming up: evidence due dates, data request deadlines, training and the CAR filing date." },
+  { path: "/portal/documents", name: "Documents", say: "Policies and notices your DPCO has prepared for you. Read them and sign with a code we email to you." },
+  { path: "/portal/c/dpias", name: "DPIAs", say: "Impact assessments for your high-risk processing. Upload the documents your DPCO asks for and sign the approved assessments." },
+  { path: "/portal/c/assessments/lia", name: "LIAs", say: "Legitimate Interest Assessments, where you rely on legitimate interest to use people's data." },
+  { path: "/portal/c/assessments/tia", name: "Transfer risk", say: "Assessments of personal data you send outside Nigeria. Upload what's asked for and sign the approved ones." },
+  { path: "/portal/c/assessments/tpra", name: "Third-party risk", say: "Assessments of your processors and vendors. Upload what's asked for and sign the approved ones." },
+  { path: "/portal/c/remediation", name: "Remediation", say: "The action plan from your audit. Update each action and upload the proof as you close it." },
+  { path: "/portal/c/training", name: "Training plan", say: "Your data protection training schedule and the record of sessions held." },
+  { path: "/portal/evidence", name: "Evidence", say: "Documents your DPCO asks for. Open a request and upload the file, or take a photo." },
+  { path: "/portal/invoices", name: "Invoices", say: "Your invoices and audit notification letters. Pay online; a receipt follows each payment." },
+  { path: "/portal/questionnaire", name: "Onboarding answers", say: "Questions about how your organisation uses personal data. Each section saves on its own, so come back any time; your DPCO builds your data map from your answers." },
+  { path: "/portal/report-breach", name: "Report a breach", say: "A personal data breach must reach the NDPC within 72 hours. Report it here and your DPCO is alerted at once." },
+  { path: "/portal/incidents", name: "Incident register", say: "Your own log of personal data incidents, with the 72-hour deadline worked out for you." },
+  { path: "/portal/log-request", name: "Log a data request", say: "When someone asks about their personal data, log the request here as soon as it arrives." },
+  { path: "/portal/requests", name: "Verify & assign requests", say: "Confirm the requester's identity, choose the department that will deal with it, then send the response within the deadline shown." },
+  { path: "/portal/help", name: "Help", say: "The full guide to the portal, to read here or download as PDF or Word. Ask Vic brings me back any time." },
+];
+
+/** The portal page a path belongs to: Home only on /portal itself, otherwise the longest matching page path. */
+export function portalModuleAt(path: string) {
+  if (path === "/portal") return PORTAL_MODULES[0];
+  let best: VicModule | null = null;
+  for (const m of PORTAL_MODULES.slice(1)) if ((path === m.path || path.startsWith(m.path + "/")) && (!best || m.path.length > best.path.length)) best = m;
+  return best;
+}
