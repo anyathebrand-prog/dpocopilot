@@ -54,3 +54,9 @@ export function matchDpco(list: Dpco[], query: string): { match: Dpco | null; cl
   }
   return { match: null, close: [...new Set(scored.sort((a, b) => b[0] - a[0] || a[1].length - b[1].length).map(([, n]) => n))].slice(0, 5) };
 }
+
+/** A DPCO firm's NDPC licence status (firms.ndpc_dpco_status) as shown to the Secretary: label and flag colour. */
+export const NDPC_LABEL: Record<string, [string, string]> = {
+  active: ["NDPC: licensed (Active)", "ok"], expired: ["NDPC: licence Expired", "warn"],
+  unverified: ["NDPC: not yet verified", "warn"], not_listed: ["NDPC: not on the DPCO list", "bad"],
+};
