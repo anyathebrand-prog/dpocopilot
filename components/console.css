@@ -483,3 +483,6 @@ table.perf-cat td:first-child { white-space: nowrap; }
 .cx .sec-panels .panel h2 { font-size: 18px; margin-bottom: 14px; }
 .cx .sec-panels .panel p { margin: 0 0 12px; }
 @media (max-width: 860px) { .cx .sec-panels { grid-template-columns: 1fr; } }
+.cx .sec-danger { margin-top: 32px; border-color: #f1c4c4; }
+.cx .sec-danger h2 { font-size: 18px; margin-bottom: 10px; }
+.cx .sec-danger p { margin: 0 0 12px; }

@@ -11,12 +11,13 @@ import { NDPC_LABEL } from "@/lib/ndpc-match";
 export default async function Firms({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   await requireSecretary();
   const sp = await searchParams;
-  const show = sp.show === "firm" || sp.show === "solo" ? sp.show : "all", term = (sp.q ?? "").trim().toLowerCase();
-  const all = await q(`select f.id, f.name, f.plan, f.tier, f.created_at, f.subscription_ends::text as sub_ends, f.ndpc_dpco_status, d.name as dpco,
+  const show = ["firm", "solo", "archived"].includes(sp.show) ? sp.show : "all", term = (sp.q ?? "").trim().toLowerCase();
+  const rows = await q(`select f.id, f.name, f.plan, f.tier, f.created_at, f.archived_at, f.subscription_ends::text as sub_ends, f.ndpc_dpco_status, d.name as dpco,
       (select count(*)::int from memberships m where m.firm_id = f.id and m.status = 'active') as seats,
       (select count(*)::int from clients c where c.firm_id = f.id and c.archived_at is null) as clients
-    from firms f left join firms d on d.id = f.dpco_firm_id order by lower(f.name)`);
-  const firms = all.filter((f) => (show === "all" || f.plan === show) && (!term || f.name.toLowerCase().includes(term) || (f.dpco ?? "").toLowerCase().includes(term)));
+    from firms f left join firms d on d.id = f.dpco_firm_id where f.deleted_at is null order by lower(f.name)`);
+  const all = rows.filter((f) => !f.archived_at), archived = rows.filter((f) => f.archived_at);
+  const firms = (show === "archived" ? archived : all).filter((f) => (show === "all" || show === "archived" || f.plan === show) && (!term || f.name.toLowerCase().includes(term) || (f.dpco ?? "").toLowerCase().includes(term)));
   const today = todayWAT(), n = (p: string) => all.filter((f) => f.plan === p).length;
   const tab = (k: string, label: string) => {
     const qs = new URLSearchParams({ ...(k !== "all" ? { show: k } : {}), ...(term ? { q: sp.q! } : {}) }).toString();
@@ -24,10 +25,10 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
   };
   return (
     <>
-      <PageHead title="Firms and plans" sub="Solo DPO: one seat, no team invitations or spreadsheet import. DPCO firms: Starter up to 3 seats, Growth up to 10, Firm unlimited. Select Manage to change a firm's plan or subscription." />
+      <PageHead title="Firms and plans" sub="Solo DPO: one seat, no team invitations or spreadsheet import. DPCO firms: Starter up to 3 seats, Growth up to 10, Firm unlimited. Select Manage to change a firm's plan or subscription, or to archive or delete it." />
       <Flash sp={sp} />
       <div className="sec-bar">
-        <nav className="sec-tabs" aria-label="Show">{tab("all", `All (${all.length})`)}{tab("firm", `DPCO firms (${n("firm")})`)}{tab("solo", `Solo DPOs (${n("solo")})`)}</nav>
+        <nav className="sec-tabs" aria-label="Show">{tab("all", `All (${all.length})`)}{tab("firm", `DPCO firms (${n("firm")})`)}{tab("solo", `Solo DPOs (${n("solo")})`)}{archived.length > 0 && tab("archived", `Archived (${archived.length})`)}</nav>
         <form className="sec-search" role="search">
           {show !== "all" && <input type="hidden" name="show" value={show} />}
           <input type="search" name="q" defaultValue={sp.q ?? ""} placeholder="Search firms" aria-label="Search firms" />
@@ -41,7 +42,7 @@ export default async function Firms({ searchParams }: { searchParams: Promise<Re
           const tier = isTier(f.tier) ? f.tier : "starter", ndpc = NDPC_LABEL[f.ndpc_dpco_status] ?? ["NDPC: not checked", "warn"];
           return (
           <tr key={f.id}>
-            <td><Link href={`/secretary/firms/${f.id}`}>{f.name}</Link></td>
+            <td><Link href={`/secretary/firms/${f.id}`}>{f.name}</Link>{f.archived_at && <div className="meta">Archived {fmtWAT(f.archived_at).split(",")[0]}</div>}</td>
             <td data-label="Plan">{f.plan === "solo" ? <>Solo DPO<div className="meta">{f.dpco ? `With ${f.dpco}` : "DPCO not chosen yet"}</div></>
               : <>DPCO Firm<div className="meta">{TIER_LABEL[tier]}, {TIER_SEATS[tier] ? `up to ${TIER_SEATS[tier]} seats` : "unlimited seats"}</div></>}</td>
             <td data-label="NDPC">{f.plan === "firm" ? <span className={`ndpc-flag ${ndpc[1]}`}>{ndpc[0].replace("NDPC: ", "")}</span> : <span className="meta">—</span>}</td>

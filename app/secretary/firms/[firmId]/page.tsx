@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { requireSecretary, audit, ROLE_LABEL, PLAN_LABEL, type Plan } from "@/lib/auth";
-import { q, one } from "@/lib/db";
+import { requireSecretary, audit, forgetDevices, ROLE_LABEL, PLAN_LABEL, type Plan } from "@/lib/auth";
+import { q, one, tx } from "@/lib/db";
 import { fmtWAT, fmtDate, todayWAT } from "@/lib/rules";
 import { TIERS, TIER_LABEL, TIER_SEATS, isTier } from "@/lib/firm-tiers";
 import { seatsUsed } from "@/lib/subscription";
 import { seatText } from "@/lib/firm-tiers";
 import { str, flash } from "@/lib/form";
-import { Chip, Empty, PageHead, Flash, Hidden, Field } from "@/components/ui";
-import { Submit } from "@/components/client";
+import { Chip, Empty, PageHead, Flash, Hidden, Field, Banner } from "@/components/ui";
+import { Submit, Confirm } from "@/components/client";
 import { fillDemo } from "@/lib/demo";
 import { licensedDpcos } from "@/lib/ndpc";
 import { matchDpco, NDPC_LABEL } from "@/lib/ndpc-match";
 
-const firmOf = (fd: FormData) => one("select id, name, plan, tier, dpco_firm_id, subscription_ends::text as sub_ends from firms where id = $1", [/^[0-9a-f-]{36}$/.test(str(fd, "firm_id")) ? str(fd, "firm_id") : null]);
+const firmOf = (fd: FormData) => one("select id, name, plan, tier, dpco_firm_id, subscription_ends::text as sub_ends, archived_at from firms where id = $1 and deleted_at is null", [/^[0-9a-f-]{36}$/.test(str(fd, "firm_id")) ? str(fd, "firm_id") : null]);
 
 /**
  * Plan and subscription in one form. Fields for the plan the firm was on apply only if the plan isn't being changed
@@ -83,15 +83,66 @@ async function demoData(fd: FormData) {
   redirect(flash(`/secretary/firms/${f.id}`, n ? `Added ${n} demo clients to ${f.name}` : `${f.name} already has the demo clients`));
 }
 
+/** Archive a firm: its team and its clients' contacts can't sign in (they see /firm-archived), reminders stop and it leaves
+ *  the DPCO pickers. Nothing is changed or deleted, so Restore puts it back exactly as it was. */
+async function archive(fd: FormData) {
+  "use server";
+  const u = await requireSecretary();
+  const f = await firmOf(fd);
+  if (!f) redirect("/secretary/firms");
+  const back = `/secretary/firms/${f.id}`, on = str(fd, "op") !== "restore";
+  if (on === !!f.archived_at) redirect(back);
+  await q(`update firms set archived_at = ${on ? "now()" : "null"} where id = $1`, [f.id]);
+  await audit(u, on ? "archive" : "restore", "firm", f.id, { firm_id: f.id, details: { name: f.name } });
+  redirect(flash(back, on ? `${f.name} archived. Its team and its clients' contacts can't sign in until you restore it.` : `${f.name} restored. Its team and its clients' contacts can sign in again.`));
+}
+
+/** Delete an archived firm for good. Like deleting a team member: every sign-in account that belongs only to this firm
+ *  (its team, its clients' contacts) is closed and its email address freed; pending invitations are revoked; Solo DPOs
+ *  working with it choose another DPCO at their next sign-in. The records stay (audit log, approvals, payments) but the firm
+ *  no longer shows anywhere. */
+async function remove(fd: FormData) {
+  "use server";
+  const u = await requireSecretary();
+  const f = await firmOf(fd);
+  if (!f) redirect("/secretary/firms");
+  const back = `/secretary/firms/${f.id}`;
+  if (!f.archived_at) redirect(flash(back, "Archive the firm before deleting it.", "error"));
+  if (str(fd, "confirm_name").trim().toLowerCase() !== f.name.trim().toLowerCase()) redirect(flash(back, `Type the firm's name exactly (${f.name}) to delete it.`, "error"));
+  const people = await q<{ user_id: string; other: boolean }>(`
+    select x.user_id, exists (select 1 from memberships m2 where m2.user_id = x.user_id and m2.firm_id <> $1 and m2.status = 'active')
+      or exists (select 1 from client_contacts c2 where c2.user_id = x.user_id and c2.firm_id <> $1 and c2.status = 'active')
+      or exists (select 1 from users us where us.id = x.user_id and us.platform_role <> 'none') as other
+    from (select user_id from memberships where firm_id = $1 union select user_id from client_contacts where firm_id = $1 and user_id is not null) x`, [f.id]);
+  await tx(async (t) => {
+    await t.query("update memberships set status = 'deactivated' where firm_id = $1", [f.id]);
+    await t.query("update client_contacts set status = 'invite_revoked' where firm_id = $1 and status <> 'invite_revoked'", [f.id]);
+    await t.query("update invitations set status = 'revoked' where firm_id = $1 and status = 'pending'", [f.id]);
+    await t.query("update firms set dpco_firm_id = null, dpco_status = null where dpco_firm_id = $1", [f.id]);
+    for (const p of people) {
+      if (p.other) continue; // also used for another firm or as the Secretary: keep the account, it just loses this firm
+      await t.query("delete from sessions where user_id = $1", [p.user_id]);
+      await forgetDevices(p.user_id, t);
+      await t.query(`update users set email = 'removed-' || id || '@deleted.invalid', status = 'deactivated', password_hash = '!removed',
+        mfa_secret = null, mfa_enabled = false, bank_name = null, bank_account_number = null, bank_account_name = null where id = $1`, [p.user_id]);
+    }
+    await t.query("update firms set deleted_at = now() where id = $1", [f.id]);
+    await audit(u, "delete", "firm", f.id, { firm_id: f.id, details: { name: f.name, plan: f.plan, accounts_closed: people.filter((p) => !p.other).length } }, t);
+  });
+  redirect(flash("/secretary/firms", `${f.name} deleted. ${people.filter((p) => !p.other).length} sign-in account${people.filter((p) => !p.other).length === 1 ? "" : "s"} closed and their email addresses freed.`));
+}
+
 /** One firm, for the Secretary: its plan and subscription, NDPC licence and demo data, then its team and invitations. */
 export default async function FirmTeam({ params, searchParams }: { params: Promise<{ firmId: string }>; searchParams: Promise<Record<string, string>> }) {
   await requireSecretary();
   const { firmId } = await params;
   const sp = await searchParams;
-  const f = await one("select id, name, plan, tier, dpco_firm_id, subscription_ends::text as sub_ends, ndpc_dpco_status, ndpc_dpco_name, ndpc_checked_at, created_at from firms where id = $1", [/^[0-9a-f-]{36}$/.test(firmId) ? firmId : null]);
+  const f = await one("select id, name, plan, tier, dpco_firm_id, subscription_ends::text as sub_ends, ndpc_dpco_status, ndpc_dpco_name, ndpc_checked_at, created_at, archived_at from firms where id = $1 and deleted_at is null", [/^[0-9a-f-]{36}$/.test(firmId) ? firmId : null]);
   if (!f) notFound();
-  const dpcos = f.plan === "solo" ? await q("select id, name from firms where plan = 'firm' order by lower(name)") : [];
+  const dpcos = f.plan === "solo" ? await q("select id, name from firms where plan = 'firm' and archived_at is null and deleted_at is null order by lower(name)") : [];
   const clients = (await one<{ n: number }>("select count(*)::int as n from clients where firm_id = $1 and archived_at is null", [f.id]))!.n;
+  const contacts = (await one<{ n: number }>("select count(*)::int as n from client_contacts where firm_id = $1 and status <> 'invite_revoked'", [f.id]))!.n;
+  const solos = f.plan === "firm" ? (await one<{ n: number }>("select count(*)::int as n from firms where dpco_firm_id = $1 and deleted_at is null", [f.id]))!.n : 0;
   const members = await q(`select m.id, u.name, u.email, m.role, m.status, m.created_at, u.mfa_enabled
     from memberships m join users u on u.id = m.user_id where m.firm_id = $1
     order by (m.status = 'active') desc, case m.role when 'firm_admin' then 0 when 'lead_consultant' then 1 else 2 end, u.name`, [f.id]);
@@ -107,6 +158,7 @@ export default async function FirmTeam({ params, searchParams }: { params: Promi
       <nav className="meta" aria-label="Breadcrumb"><Link href="/secretary/firms">Firms and plans</Link> / {f.name}</nav>
       <PageHead title={f.name} sub={`${plan}. ${active} active member${active === 1 ? "" : "s"}${f.plan === "firm" ? `, ${used} seat${used === 1 ? "" : "s"} in use counting pending invitations` : ""}; ${clients} client${clients === 1 ? "" : "s"}. Joined ${fmtWAT(f.created_at).split(",")[0]}.`} />
       <Flash sp={sp} />
+      {f.archived_at && <Banner kind="warn">Archived on {fmtWAT(f.archived_at)}. Its team and its clients&apos; contacts can&apos;t sign in, and no reminders are sent. Restore it, or delete it at the bottom of this page.</Banner>}
 
       <div className="sec-panels">
         <form action={save} className="panel">
@@ -186,6 +238,27 @@ export default async function FirmTeam({ params, searchParams }: { params: Promi
           )}
         </>
       )}
+
+      <section className="panel sec-danger">
+        <h2>Archive or delete</h2>
+        {!f.archived_at ? <>
+          <p className="meta">Archiving stops {f.name}&apos;s team and its clients&apos; contacts from signing in, stops its reminders{f.plan === "firm" ? " and takes it off the list of DPCOs Solo DPOs can choose" : ""}. Nothing is deleted; you can restore it at any time.</p>
+          <Confirm action={archive} label="Archive firm" title={`Archive ${f.name}?`}
+            body={`${members.length} team member${members.length === 1 ? "" : "s"} and ${contacts} client contact${contacts === 1 ? "" : "s"} won't be able to sign in until you restore it. Nothing is deleted.`}>
+            <Hidden values={{ firm_id: f.id }} />
+          </Confirm>
+        </> : <>
+          <p className="meta">Restore puts {f.name} back exactly as it was. Delete is permanent: every sign-in account used only for {f.name} is closed and its email address freed{solos ? `, and ${solos} Solo DPO${solos === 1 ? "" : "s"} working with it will choose another DPCO` : ""}. Its records stay on the audit trail but no longer show anywhere.</p>
+          <div className="row" style={{ gap: 12 }}>
+            <form action={archive}><Hidden values={{ firm_id: f.id, op: "restore" }} /><Submit className="btn secondary">Restore firm</Submit></form>
+            <Confirm action={remove} label="Delete firm permanently" title={`Delete ${f.name} permanently?`}
+              body={`This closes the sign-in accounts of ${members.length} team member${members.length === 1 ? "" : "s"} and ${contacts} client contact${contacts === 1 ? "" : "s"} (unless they're also used elsewhere), revokes pending invitations and hides ${f.name} and its ${clients} client${clients === 1 ? "" : "s"} for good. It can't be undone.`}>
+              <Hidden values={{ firm_id: f.id }} />
+              <Field label={`Type the firm's name (${f.name}) to confirm`}><input name="confirm_name" required autoComplete="off" /></Field>
+            </Confirm>
+          </div>
+        </>}
+      </section>
     </>
   );
 }
