@@ -14,8 +14,8 @@ import "./vic.css";
 
 const OPEN = "dpoc-vic-open"; // window event: Help → Ask Vic
 const TOUR = "dpoc-tour-start"; // window event that starts the workspace tour (components/tour.tsx)
-const HUSH = "dpoc-vic-hush"; // sessionStorage: the welcome was answered in this tab (until the server's record reaches the page)
-const MIN = "dpoc-vic-min"; // sessionStorage: the card is minimised
+const HUSH = "dpoc-vic-hush:"; // sessionStorage, per user: the welcome was answered in this tab (until the server's record reaches the page)
+const MIN = "dpoc-vic-min:"; // sessionStorage, per user: the card is minimised
 
 type Mode = "import" | "add";
 type Journey = { mode: Mode; client?: string; last?: string };
@@ -68,7 +68,7 @@ function stepFor(j: Journey, path: string, sp: URLSearchParams): { step: Step | 
 }
 
 export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; canAdd: boolean; canImport: boolean; welcome: boolean }) {
-  const KEY = `dpoc-vic:${who}`;
+  const KEY = `dpoc-vic:${who}`, hush = HUSH + who, minKey = MIN + who;
   const path = usePathname(), params = useSearchParams(), router = useRouter(), search = params.toString();
   const [mounted, setMounted] = useState(false);
   const [journey, setJourney] = useState<Journey | null>(null);
@@ -91,12 +91,12 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
     let j: Journey | null = null;
     try { j = JSON.parse(localStorage.getItem(KEY) ?? "null"); } catch { /* start afresh */ }
     if (j?.mode) setJourney(j);
-    else if (auto && window.location.pathname === "/app" && !sessionStorage.getItem(HUSH)) setWelcome(true);
-    setMin(sessionStorage.getItem(MIN) === "1");
+    else if (auto && window.location.pathname === "/app" && !sessionStorage.getItem(hush)) setWelcome(true);
+    setMin(sessionStorage.getItem(minKey) === "1");
     const open = () => { setBye(false); setWelcome(true); };
     window.addEventListener(OPEN, open);
     return () => window.removeEventListener(OPEN, open);
-  }, [KEY, auto]);
+  }, [KEY, auto, hush, minKey]);
 
   // Work out what to say on this page. Pages stream in, so look again for a moment until what Vic points at is there.
   useEffect(() => {
@@ -134,21 +134,21 @@ export function Vic({ who, canAdd, canImport, welcome: auto }: { who: string; ca
 
   const farewell = useCallback(() => {
     setWelcome(false); setStep(null); save(null); setBye(true);
-    sessionStorage.setItem(HUSH, "1"); sessionStorage.removeItem(MIN);
-  }, [save]);
+    sessionStorage.setItem(hush, "1"); sessionStorage.removeItem(minKey);
+  }, [save, hush, minKey]);
   useEffect(() => { if (!bye) return; const t = setTimeout(() => setBye(false), 3200); return () => clearTimeout(t); }, [bye]);
 
   const choose = (c: Mode | "tour" | "exit") => {
     finishTour().catch(() => {}); // answered: the welcome doesn't pop up by itself again
-    sessionStorage.setItem(HUSH, "1");
+    sessionStorage.setItem(hush, "1");
     setWelcome(false);
     if (c === "exit") { farewell(); if (path !== "/app") router.push("/app"); return; }
     if (c === "tour") { save(null); window.dispatchEvent(new Event(TOUR)); return; }
-    setMin(false); sessionStorage.removeItem(MIN);
+    setMin(false); sessionStorage.removeItem(minKey);
     save({ mode: c });
     router.push(c === "import" ? "/app/import?type=clients_contacts" : "/app");
   };
-  const minimise = (v: boolean) => { setMin(v); if (v) sessionStorage.setItem(MIN, "1"); else sessionStorage.removeItem(MIN); };
+  const minimise = (v: boolean) => { setMin(v); if (v) sessionStorage.setItem(minKey, "1"); else sessionStorage.removeItem(minKey); };
 
   useEffect(() => {
     if (!welcome) return;
