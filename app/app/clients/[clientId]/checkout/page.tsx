@@ -6,6 +6,7 @@ import { money } from "@/lib/country";
 import { startCheckout, confirmPayment, sizeLabel } from "@/lib/checkout";
 import { Flash, Hidden, Banner } from "@/components/ui";
 import { Submit } from "@/components/client";
+import { GoToOnboarding } from "@/components/after-payment";
 
 async function pay(fd: FormData) {
   "use server";
@@ -35,7 +36,9 @@ export default async function Checkout({ params, searchParams }: { params: Promi
       <h2 style={{ marginTop: 0 }}>Checkout</h2>
       <Flash sp={sp} />
       {paid ? (
-        <div data-vic="paid"><Banner kind="ok">Payment of <b>{money(Number(paid.amount))}</b> received. {contacts.length ? `Portal invitations have been sent to ${contacts.map((c) => c.email).join(", ")}.` : "Add a client contact under Settings to invite them to the portal."}</Banner></div>
+        <div data-vic="paid"><Banner kind="ok">Payment of <b>{money(Number(paid.amount))}</b> received. {contacts.length ? `Portal invitations have been sent to ${contacts.map((c) => c.email).join(", ")}.` : "Add a client contact under Settings to invite them to the portal."}</Banner>
+          {ref && <GoToOnboarding href={`/app/clients/${clientId}/onboarding`} />}{/* just back from Paystack: on to onboarding */}
+        </div>
       ) : (
         <>
           {result === "failed" && <Banner kind="error">The payment failed. You can try again.</Banner>}

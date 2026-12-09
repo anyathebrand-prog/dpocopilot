@@ -51,7 +51,7 @@ function stepFor(j: Journey, path: string, sp: URLSearchParams): { step: Step | 
   });
   if (!document.querySelector(".client-nav")) { // the client isn't open yet: only its checkout shows
     if (document.querySelector('[data-vic="pay"]')) return { client: id, step: { title: "One last step: payment", ring: '[data-vic="pay"]', say: `Pay the onboarding fee to start ${name}. Don't want to pay now? That's fine: ${name} is saved, and you can pay later from Clients.` } };
-    if (document.querySelector('[data-vic="paid"]')) return { client: id, step: congrats(CLIENT_MODULES[0], false) }; // just back from Paystack
+    if (document.querySelector('[data-vic="paid"]')) return { client: id, step: { ...congrats(CLIENT_MODULES[0], false), say: `${name} is paid for and all set up. Now let's onboard them: I'm taking you to Onboarding.` } }; // just back from Paystack: the page moves on by itself
     if (document.querySelector('[data-vic="quote"]')) return { client: id, step: { title: "Waiting for the quote", say: `${name} is Extra Large, so it's priced by quote. You'll get an email when it's ready: pay it here and we'll carry on.` } };
     return { client: id, step: null };
   }
