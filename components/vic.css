@@ -1,0 +1,88 @@
+/* Vic, the guide (components/vic.tsx): the welcome pop-up, the card in the corner, the ring on what to select next. */
+.vic-modal {
+  position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; padding: 16px;
+  background: rgba(11, 18, 32, 0.55); font-family: var(--sans); animation: vic-fade .25s ease both;
+}
+.vic-welcome {
+  position: relative; width: min(440px, 100%); padding: 28px 26px 22px; border-radius: 20px; text-align: center;
+  background: #fff; color: #0b1220; box-shadow: 0 24px 64px rgba(11, 18, 32, 0.4); animation: vic-pop .35s cubic-bezier(.2, .9, .3, 1.2) both;
+}
+.vic-welcome::before { /* a soft sky behind Vic */
+  content: ""; position: absolute; inset: 0 0 auto; height: 96px; border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, #e3f1fc, rgba(227, 241, 252, 0));
+}
+.vic-welcome .vic-face { position: relative; display: block; margin: 0 auto 10px; filter: drop-shadow(0 6px 14px rgba(29, 79, 128, .35)); }
+.vic-welcome h2 { position: relative; margin: 0 0 6px; font-family: var(--font-heading); font-size: 24px; font-weight: 600; }
+.vic-welcome p { margin: 0 0 18px; font-size: 15.5px; line-height: 1.55; color: #3d4757; }
+.vic-choices { display: grid; gap: 10px; }
+.vic-choices .vic-btn { width: 100%; min-height: 46px; font-size: 15px; }
+
+.vic-card {
+  position: fixed; right: 20px; bottom: 20px; z-index: 900; width: min(380px, calc(100vw - 24px));
+  padding: 14px 16px 14px; border-radius: 18px; background: #fff; color: #0b1220; font-family: var(--sans);
+  box-shadow: 0 18px 48px rgba(11, 18, 32, 0.28), 0 0 0 1px rgba(11, 18, 32, 0.06);
+  animation: vic-rise .35s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+.vic-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.vic-top .vic-face { flex: none; }
+.vic-who { flex: 1; display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.vic-who b { font-size: 15px; }
+.vic-who span { font-size: 12.5px; color: #4b5567; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vic-card h2 { margin: 0 0 4px; font-family: var(--font-heading); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.vic-card p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; color: #3d4757; }
+.vic-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.vic-bye { width: auto; max-width: min(380px, calc(100vw - 24px)); animation: vic-rise .35s ease both, vic-out .5s ease 2.7s forwards; }
+.vic-bye .vic-top { margin: 0; }
+.vic-bye .vic-who span { white-space: normal; }
+
+.vic-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 16px;
+  border: 0; border-radius: 999px; background: #0b1220; color: #fff; font: 600 14px var(--sans); cursor: pointer;
+  transition: transform .15s ease, background .15s ease;
+}
+.vic-btn:hover { background: #1d4f80; }
+.vic-btn:active { transform: scale(.97); }
+.vic-btn svg { width: 17px; height: 17px; flex: none; }
+.vic-btn.quiet { background: #eef0f4; color: #0b1220; }
+.vic-btn.quiet:hover { background: #e1e5ec; }
+.vic-btn:focus-visible, .vic-x:focus-visible, .vic-pill:focus-visible { outline: 3px solid #2a6aa8; outline-offset: 2px; }
+.vic-x { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: #4b5567; cursor: pointer; }
+.vic-x:hover { background: #eef0f4; }
+.vic-x svg { width: 18px; height: 18px; }
+
+/* The ring around what to select next: it doesn't catch clicks. */
+.vic-ring {
+  position: fixed; z-index: 899; border-radius: 12px; pointer-events: none;
+  box-shadow: 0 0 0 3px #2a6aa8, 0 0 0 7px rgba(42, 106, 168, .25);
+  animation: vic-pulse 1.6s ease-in-out infinite; transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease;
+}
+
+.vic-pill, .vic-pill-wrap { position: fixed; right: 20px; bottom: 20px; z-index: 900; }
+.vic-pill-wrap { display: inline-flex; align-items: center; gap: 4px; padding-right: 4px; border-radius: 999px; background: #fff; box-shadow: 0 10px 30px rgba(11, 18, 32, .25); }
+.vic-pill-wrap .vic-pill { position: static; box-shadow: none; }
+.vic-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 16px 4px 4px; border: 0; border-radius: 999px;
+  background: #fff; color: #0b1220; font: 600 14px var(--sans); cursor: pointer; box-shadow: 0 10px 30px rgba(11, 18, 32, .25);
+  animation: vic-rise .3s ease both;
+}
+.vic-inline { width: 22px; height: 22px; margin-right: 8px; vertical-align: -6px; border-radius: 50%; }
+
+.vic-eyes { transform-box: fill-box; transform-origin: center; animation: vic-blink 5s infinite; }
+.vic-bob { animation: vic-bob 3s ease-in-out infinite; }
+
+@keyframes vic-fade { from { opacity: 0; } }
+@keyframes vic-pop { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+@keyframes vic-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes vic-out { to { opacity: 0; transform: translateY(10px); visibility: hidden; } }
+@keyframes vic-pulse { 50% { box-shadow: 0 0 0 3px #2a6aa8, 0 0 0 12px rgba(42, 106, 168, 0); } }
+@keyframes vic-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes vic-bob { 50% { transform: translateY(-5px) rotate(-2deg); } }
+
+@media (max-width: 600px) {
+  .vic-card { right: 12px; left: 12px; bottom: 12px; width: auto; }
+  .vic-pill, .vic-pill-wrap { right: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vic-modal, .vic-welcome, .vic-card, .vic-pill, .vic-eyes, .vic-bob, .vic-ring { animation: none; transition: none; }
+  .vic-bye { animation: vic-out .01s linear 2.7s forwards; }
+}

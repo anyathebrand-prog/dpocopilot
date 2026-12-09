@@ -99,9 +99,12 @@ test("TOTP matches the RFC 6238 SHA-1 test vector", async () => {
 test("import validation lists row errors before anything is saved", async () => {
   const { validateImport } = await import("./importer.ts");
   assert.match(validateImport("clients_contacts", "name,sector\nA,B").error!, /missing these columns/);
-  const r = validateImport("clients_contacts", "name,sector,size,contact_name,contact_email\nIkeja Clinic,Health,,Ada,ada@x.ng\n,Retail,,,\nIkeja clinic,,,,bad-email", ["Other Ltd"]);
-  assert.deepEqual(r.rows.map((x) => x.errors.length), [0, 1, 2]);
+  const r = validateImport("clients_contacts", "name,sector,number_of_departments,number_of_data_subjects,website,contact_name,contact_email\nIkeja Clinic,Health,7,\"1,200\",ikejaclinic.ng,Ada,ada@x.ng\n,Retail,3,,,,\nIkeja clinic,,,many,not a site,,bad-email", ["Other Ltd"]);
+  assert.deepEqual(r.rows.map((x) => x.errors.length), [0, 1, 5]);
   assert.equal(r.rows[2].n, 4);
+  assert.deepEqual([r.rows[0].data.departments, r.rows[0].data.size, r.rows[0].data.data_subjects, r.rows[0].data.website], [7, "medium", 1200, "https://ikejaclinic.ng/"]);
+  // Headers as people type them in Excel are accepted too.
+  assert.equal(validateImport("clients_contacts", "Name,Sector,Number of departments,Number of data subjects,Website,Contact name,Contact email\nLagos Bank,Finance,16,,,,").rows[0].data.size, "xlarge");
   const ropa = validateImport("ropa_entries", "purpose,lawful_basis,data_subjects,data_categories,recipients,retention_period,security_measures,system_owner,transfer_outside_nigeria,transfer_safeguard,sensitive_data\nPayroll,Legal obligation,Staff,,,,,,yes,,no\nCCTV,maybe,,,,,,,,,");
   assert.equal(ropa.rows[0].data.lawful_basis, "legal_obligation");
   assert.equal(ropa.rows[0].data.has_transfer, true);

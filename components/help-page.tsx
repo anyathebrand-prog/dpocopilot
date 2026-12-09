@@ -1,5 +1,6 @@
 import { GUIDES, guideBody } from "@/lib/guide";
 import { StartTour } from "./tour";
+import { AskVic } from "./vic";
 
 const dl = (who: "firm" | "client", format: "pdf" | "doc") => `/export?kind=guide&who=${who}&format=${format}`;
 
@@ -12,7 +13,10 @@ export function HelpPage({ who }: { who: "firm" | "client" }) {
       <p>{g.intro}</p>
       <section className="panel" style={{ marginBottom: 16 }}>
         <div className="row" style={{ alignItems: "center" }}>
-          <span style={{ flex: "1 1 220px" }}><b>Guided tour</b><span className="meta" style={{ display: "block" }}>A short walk through each part of the {who === "firm" ? "workspace" : "portal"} that moves on by itself.</span></span>
+          <span style={{ flex: "1 1 220px" }}><b>{who === "firm" ? "Vic, your guide" : "Guided tour"}</b><span className="meta" style={{ display: "block" }}>{who === "firm"
+            ? "Ask Vic to walk you through importing or adding a client and each part of its file, or take a short tour of the workspace that moves on by itself."
+            : "A short walk through each part of the portal that moves on by itself."}</span></span>
+          {who === "firm" && <AskVic />}
           <StartTour />
         </div>
       </section>

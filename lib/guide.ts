@@ -25,10 +25,12 @@ const FIRM: Guide = {
         "Open the link in the email within 1 hour and choose a new password (at least 10 characters). The link works once; asking again cancels the earlier link.",
         "You are signed out everywhere and trusted devices are forgotten. Sign in with the new password; Firm Admins still enter their 6-digit code.",
         "We also email you to say the password was changed. If you didn't do it, reset it again straight away and tell your Firm Admin."] },
-      { name: "Guided tour", what: "A short tour of the workspace that starts by itself the first time you sign in.", steps: [
-        "It opens each part of the workspace in turn, highlights it and explains what it's for, moving on by itself. Hover over the card to hold a step.",
-        "Use Pause, Back and Next to go at your own pace, or Skip tour to close it. It only shows what your role can open.",
-        "Take it again any time from Help → Take the tour."] },
+      { name: "Vic, your guide", what: "Vic, your Pilot, says hello the first time you open the dashboard and walks you through getting started.", steps: [
+        "Choose Import existing clients, Add a new client or Exit to dashboard. (Import is for Firm Admins; Associates and Solo DPOs are offered a tour instead.)",
+        "Vic follows you page by page: a card in the corner says what to do next and a pulsing ring marks what to select. The page works as normal.",
+        "Once the client is added and paid for, Vic congratulates you and takes you through each part of its file in order: Onboarding, Data inventory, RoPA, the assessments, Gaps, the CAR pages, Remediation, Documents, Evidence, Breaches, Settings and the Training plan. Select the ringed item or Next.",
+        "Minimise Vic to a button in the corner, or Exit guide to close it. If you go elsewhere, Back to the guide returns you to where you were.",
+        "Call Vic back any time from Help → Ask Vic. Help → Take the tour is a short tour of the whole workspace that moves on by itself."] },
       { name: "Roles", what: "What each person in a DPCO firm can do.", steps: [
         "Firm Admin: everything, including the team, firm profile, subscription, payouts, import, risk model and activity log.",
         "Lead Consultant: works on all clients and approves documents, DPIAs and Solo DPO work.",
@@ -177,7 +179,8 @@ const FIRM: Guide = {
       { name: "Firm administration", what: "Firm Admins only.", steps: [
         "Firm profile: name, logo, address, NDPC licence, signatory and contact details printed on every document. Your firm's own website gets the same website privacy check as clients' websites.",
         "Team: invite members (Firm Admin, Lead Consultant, Associate), assign clients, set invoice shares, change roles, deactivate, reactivate or delete a deactivated member.",
-        "Import: clients and contacts, or a client's RoPA entries, from a spreadsheet (checked before anything is saved).",
+        "Import: clients and contacts, or a client's RoPA entries, from a spreadsheet (checked before anything is saved). The clients template has name, sector, number of departments (sets each client's size and fee, as on Add client), number of data subjects, website, contact name and contact email.",
+        "After Upload and check, the check page shows each client's fee: Import and pay to pay and begin onboarding, or Save without paying and pay later under Import → Pay for clients (or from the client, marked Waiting for payment). Contacts are invited to the portal once their client is paid.",
         "Risk model: the weights used to score processors; each change is saved as a new version.",
         "Activity log: who did what, filterable."] },
     ] },

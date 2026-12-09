@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Pause, Play, X, Compass } from "lucide-react";
+import { VicFace } from "./vic-face";
 import type { TourStep } from "@/lib/tour";
 import { finishTour } from "@/lib/tour-actions";
 import "./tour.css";
@@ -120,7 +121,7 @@ export function Tour({ steps, autoStart }: { steps: TourStep[]; autoStart: boole
         <div ref={card} className="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body" tabIndex={-1}
           style={pos ? { top: pos.top, left: pos.left } : { visibility: "hidden" }}>
           <div className="tour-head">
-            <span className="tour-count"><Compass aria-hidden />Step {i + 1} of {steps.length}</span>
+            <span className="tour-count"><VicFace size={34} />Vic · Step {i + 1} of {steps.length}</span>
             <button type="button" className="tour-x" onClick={end} aria-label="Skip the tour"><X aria-hidden /></button>
           </div>
           <h2 id="tour-title">{st.title}</h2>
