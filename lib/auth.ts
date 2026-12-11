@@ -18,6 +18,7 @@ export type User = {
   dpco_firm_id?: string | null; dpco_name?: string | null; dpco_status?: string | null; // Solo DPO: the DPCO firm they work under, and its approval
   membership_id?: string; role?: Role;
   client_id?: string; contact_id?: string;
+  firm_archived?: boolean; // the firm (or the client's DPCO) has been archived by the Secretary
 };
 
 export const ROLE_LABEL: Record<string, string> = { firm_admin: "Firm Admin", lead_consultant: "Lead Consultant", associate: "Associate" };
@@ -44,10 +45,10 @@ export async function getUser(): Promise<User | null> {
     where s.token_hash = $1 and s.expires_at > now() and s.mfa_ok and u.status = 'active'`, [sha256(t)]);
   if (!u) return null;
   if (u.platform_role === "secretary") return { ...base(u), kind: "secretary", firm_id: "", firm_name: "" };
-  const m = await one("select m.id, m.firm_id, m.role, f.name as firm_name, f.plan, f.tier, f.dpco_firm_id, f.dpco_status, d.name as dpco_name from memberships m join firms f on f.id = m.firm_id left join firms d on d.id = f.dpco_firm_id where m.user_id = $1 and m.status = 'active'", [u.id]);
-  if (m) return { ...base(u), kind: "firm", firm_id: m.firm_id, firm_name: m.firm_name, plan: m.plan, tier: isTier(m.tier) ? m.tier : "starter", dpco_firm_id: m.dpco_firm_id, dpco_status: m.dpco_status, dpco_name: m.dpco_name, membership_id: m.id, role: m.role };
-  const c = await one("select cc.id, cc.client_id, cc.firm_id, f.name as firm_name from client_contacts cc join firms f on f.id = cc.firm_id join clients cl on cl.id = cc.client_id where cc.user_id = $1 and cc.status = 'active'", [u.id]);
-  if (c) return { ...base(u), kind: "contact", firm_id: c.firm_id, firm_name: c.firm_name, client_id: c.client_id, contact_id: c.id };
+  const m = await one("select m.id, m.firm_id, m.role, f.name as firm_name, f.plan, f.tier, f.dpco_firm_id, f.dpco_status, d.name as dpco_name, f.archived_at is not null as archived from memberships m join firms f on f.id = m.firm_id left join firms d on d.id = f.dpco_firm_id where m.user_id = $1 and m.status = 'active'", [u.id]);
+  if (m) return { ...base(u), kind: "firm", firm_id: m.firm_id, firm_name: m.firm_name, plan: m.plan, tier: isTier(m.tier) ? m.tier : "starter", dpco_firm_id: m.dpco_firm_id, dpco_status: m.dpco_status, dpco_name: m.dpco_name, membership_id: m.id, role: m.role, firm_archived: m.archived };
+  const c = await one("select cc.id, cc.client_id, cc.firm_id, f.name as firm_name, f.archived_at is not null as archived from client_contacts cc join firms f on f.id = cc.firm_id join clients cl on cl.id = cc.client_id where cc.user_id = $1 and cc.status = 'active'", [u.id]);
+  if (c) return { ...base(u), kind: "contact", firm_id: c.firm_id, firm_name: c.firm_name, client_id: c.client_id, contact_id: c.id, firm_archived: c.archived };
   return null;
 }
 const base = (u: Record<string, any>) => ({ id: u.id, name: u.name, email: u.email, mfa_enabled: u.mfa_enabled });
@@ -93,8 +94,9 @@ async function need(kind: User["kind"]) {
   if (!u) redirect("/sign-in");
   if (u.kind !== kind) redirect("/forbidden");
   if (mfaRequired(u)) redirect("/setup/mfa");
+  if (u.firm_archived) redirect("/firm-archived"); // archived by the Secretary: the team and the firm's clients' contacts are kept out until it's restored
   // A Solo DPO picks the DPCO firm they work under, and waits for its approval, before using the workspace (only while there is one to pick).
-  if (u.plan === "solo" && u.dpco_status !== "approved" && (await one("select 1 from firms where plan = 'firm' and id <> $1 limit 1", [u.firm_id]))) redirect("/choose-dpco");
+  if (u.plan === "solo" && u.dpco_status !== "approved" && (await one("select 1 from firms where plan = 'firm' and archived_at is null and id <> $1 limit 1", [u.firm_id]))) redirect("/choose-dpco");
   // DPCO annual subscription (lib/subscription.ts): unpaid or locked → only /subscription; in the 7-day grace, read-only (no server actions).
   if (kind === "firm") {
     const { subscriptionOf } = await import("./subscription");

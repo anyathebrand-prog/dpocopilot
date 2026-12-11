@@ -81,7 +81,7 @@ export async function availableDpcos(excludeFirmId: string) {
   const { feesOn } = await import("./subscription");
   const { subState } = await import("./subscription-math");
   const { todayWAT } = await import("./rules");
-  const firms = await q<{ id: string; name: string; e: string | null }>("select id, name, subscription_ends::text as e from firms where plan = 'firm' and id <> $1 order by name", [excludeFirmId]);
+  const firms = await q<{ id: string; name: string; e: string | null }>("select id, name, subscription_ends::text as e from firms where plan = 'firm' and archived_at is null and id <> $1 order by name", [excludeFirmId]);
   if (!(await feesOn())) return firms;
   const today = todayWAT();
   return firms.filter((f) => ["active", "grace"].includes(subState(f.e, today)));

@@ -10,7 +10,7 @@ export async function sendCarReminders(now = new Date()) {
   const today = todayWAT(now);
   const clients = await q<{ id: string; firm_id: string; name: string; due: string }>(
     `select id, firm_id, name, car_filing_due_on as due from clients
-     where archived_at is null and car_filing_due_on between $1::date and $1::date + $2::int`, [today, CAR_REMINDER_DAYS[0]]);
+     where archived_at is null and firm_id in (select id from firms where archived_at is null) and car_filing_due_on between $1::date and $1::date + $2::int`, [today, CAR_REMINDER_DAYS[0]]);
   let sent = 0;
   for (const c of clients) {
     const stage = carReminderStage(c.due, today);

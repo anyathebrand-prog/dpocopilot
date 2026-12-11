@@ -17,7 +17,7 @@ export async function generateRenewalNotices(now = new Date()) {
   const claimed = await q("insert into platform_settings (key, published_value) values ($1, $2) on conflict do nothing returning 1", [key, today]);
   if (!claimed.length) return { today, generated: 0, note: `already generated for ${year}` };
   const clients = await q<{ id: string; firm_id: string; name: string; firm: string }>(`select c.id, c.firm_id, c.name, f.name as firm from clients c join firms f on f.id = c.firm_id
-    where c.archived_at is null and c.country = any($1) and not exists (select 1 from audit_notices n where n.client_id = c.id and n.audit_year = $2) order by c.firm_id, c.name`, [CAR_COUNTRIES, year]);
+    where c.archived_at is null and f.archived_at is null and c.country = any($1) and not exists (select 1 from audit_notices n where n.client_id = c.id and n.audit_year = $2) order by c.firm_id, c.name`, [CAR_COUNTRIES, year]);
   const perFirm = new Map<string, number>();
   for (const c of clients) await tx(async (t) => {
     const n = (await t.query<{ n: number }>("select count(*)::int as n from audit_notices where firm_id = $1 and audit_year = $2", [c.firm_id, year])).rows[0].n;

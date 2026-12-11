@@ -133,7 +133,7 @@ const CLIENT_REMINDER: Record<string, (client: string, end: string, grace: strin
 async function clientReminders(now: Date) {
   const today = todayWAT(now);
   const clients = await q<{ id: string; firm_id: string; name: string; e: string }>(`select id, firm_id, name, subscription_ends::text as e from clients
-    where archived_at is null and subscription_ends is not null and subscription_ends <= $1::date + 30`, [today]);
+    where archived_at is null and firm_id in (select id from firms where archived_at is null) and subscription_ends is not null and subscription_ends <= $1::date + 30`, [today]);
   let sent = 0;
   for (const c of clients) {
     const stage = reminderStage(c.e, today);
@@ -162,7 +162,7 @@ async function dpcoReminders(now: Date) {
   const fees = await tierFees();
   if (!Object.values(fees).some((n) => n > 0)) return { sent: 0, note: "no subscription fee" };
   const today = todayWAT(now);
-  const firms = await q<{ id: string; e: string; tier: string | null }>("select id, tier, subscription_ends::text as e from firms where plan = 'firm' and subscription_ends is not null and subscription_ends <= $1::date + 30", [today]);
+  const firms = await q<{ id: string; e: string; tier: string | null }>("select id, tier, subscription_ends::text as e from firms where plan = 'firm' and archived_at is null and subscription_ends is not null and subscription_ends <= $1::date + 30", [today]);
   let sent = 0;
   for (const f of firms) {
     const stage = reminderStage(f.e, today);

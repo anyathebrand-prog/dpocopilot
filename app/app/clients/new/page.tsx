@@ -55,7 +55,7 @@ export default async function NewClient({ searchParams }: { searchParams: Promis
             <label key={m.id} className="check"><input type="checkbox" name="team" value={m.id} defaultChecked={m.id === u.membership_id} />{m.name} <span className="meta">({ROLE_LABEL[m.role]})</span></label>
           ))}
         </fieldset>
-        <div className="row"><Submit>Create client</Submit><Link href="/app" className="btn secondary">Cancel</Link></div>
+        <div className="row" data-vic="create-client"><Submit>Create client</Submit><Link href="/app" className="btn secondary">Cancel</Link></div>
       </form>
     </>
   );

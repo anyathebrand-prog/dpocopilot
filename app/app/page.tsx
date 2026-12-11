@@ -29,6 +29,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const review = canApprove(u) ? await reviewQueue(scope, args) : [];
 
   const clients = await q(`select c.id, c.name, c.status, c.sector, c.archived_at,
+      ((c.checkout_amount is not null or c.quote_requested_at is not null) and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')) as unpaid,
       (select count(*)::int from gap_findings g where g.client_id = c.id and g.state = 'open') as gaps,
       (select count(*)::int from tasks t where t.client_id = c.id and t.status = 'open' and t.due_on < $3)
         + (select count(*)::int from evidence_requests e where e.client_id = c.id and e.status in ('open','rejected') and e.due_on < $3) as overdue,
@@ -93,7 +94,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <PageHead title={archived ? "Archived clients" : "Clients"}>
         <Link className="btn quiet" href={archived ? "/app" : "/app?archived=1"}>{archived ? "Show active clients" : "Show archived"}</Link>
         {u.role !== "associate" && !archived && u.plan !== "solo" && <Link className="btn secondary" href="/app/audit-notices">Generate Compliance Audit Notification Letter</Link>}
-        {u.role !== "associate" && !archived && u.plan !== "solo" && <Link className="btn" href="/app/clients/new">Add client</Link>}
+        {u.role !== "associate" && !archived && u.plan !== "solo" && <Link className="btn" href="/app/clients/new" data-vic="add-client">Add client</Link>}
       </PageHead>
 
       {clients.length === 0 ? (
@@ -103,18 +104,18 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         <Empty>
           <p>Add your first client to start their compliance file.</p>
           <div className="row" style={{ justifyContent: "center" }}>
-            <Link className="btn" href="/app/clients/new">Add client</Link>
+            <Link className="btn" href="/app/clients/new" data-vic="add-client">Add client</Link>
             {isAdmin(u) && <Link className="btn secondary" href="/app/import">Import existing clients</Link>}
           </div>
         </Empty>
       ) : (
-        <div className="scroll">
+        <div className="scroll" data-vic="client-list">
           <table className="register">
             <thead><tr><th>Client</th><th>Status</th><th className="num">Open gaps</th><th className="num">Overdue</th><th className="num">Breaches</th><th style={{ minWidth: 160 }}>Compliance Audit Returns</th><th>CAR score</th></tr></thead>
             <tbody>
               {clients.map((c) => (
                 <tr key={c.id}>
-                  <td><Link href={`/app/clients/${c.id}`}>{c.name}</Link><div className="meta" style={{ fontWeight: 400 }}>{c.sector}</div></td>
+                  <td><Link href={`/app/clients/${c.id}`}>{c.name}</Link><div className="meta" style={{ fontWeight: 400 }}>{c.unpaid ? <Link href={`/app/clients/${c.id}/checkout`}>Waiting for payment</Link> : c.sector}</div></td>
                   <td data-label="Status"><Chip status={c.archived_at ? "archived" : c.status} /></td>
                   <td data-label="Open gaps" className="num">{c.gaps}</td>
                   <td data-label="Overdue" className="num">{c.overdue > 0 ? <span className="chip overdue">{c.overdue} overdue</span> : 0}</td>

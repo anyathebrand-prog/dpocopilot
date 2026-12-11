@@ -52,10 +52,10 @@ export default async function SecretaryClients({ searchParams }: { searchParams:
   const sp = await searchParams;
   const today = todayWAT();
   const quotes = await q(`select c.id, c.name, c.size, c.departments_count, c.data_subjects_count, c.checkout_amount, c.quote_requested_at, f.name as firm
-    from clients c join firms f on f.id = c.firm_id where c.archived_at is null and c.quote_requested_at is not null
+    from clients c join firms f on f.id = c.firm_id where c.archived_at is null and f.deleted_at is null and c.quote_requested_at is not null
       and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid') order by c.checkout_amount nulls first, c.quote_requested_at`);
   const rows = await q<{ id: string; name: string; firm: string; e: string | null }>(`select c.id, c.name, f.name as firm, c.subscription_ends::text as e
-    from clients c join firms f on f.id = c.firm_id where c.archived_at is null order by c.subscription_ends nulls last, f.name, c.name`);
+    from clients c join firms f on f.id = c.firm_id where c.archived_at is null and f.deleted_at is null order by c.subscription_ends nulls last, f.name, c.name`);
   return (
     <>
       <PageHead title="Client subscriptions" sub="Each client's subscription runs a year from payment. After it ends, their portal is read-only for 7 days, then paused. The DPCO renews through Paystack; you can renew here without a payment." />

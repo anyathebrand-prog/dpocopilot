@@ -6,6 +6,7 @@ import { money } from "@/lib/country";
 import { startCheckout, confirmPayment, sizeLabel } from "@/lib/checkout";
 import { Flash, Hidden, Banner } from "@/components/ui";
 import { Submit } from "@/components/client";
+import { GoToOnboarding } from "@/components/after-payment";
 
 async function pay(fd: FormData) {
   "use server";
@@ -35,13 +36,15 @@ export default async function Checkout({ params, searchParams }: { params: Promi
       <h2 style={{ marginTop: 0 }}>Checkout</h2>
       <Flash sp={sp} />
       {paid ? (
-        <Banner kind="ok">Payment of <b>{money(Number(paid.amount))}</b> received. {contacts.length ? `Portal invitations have been sent to ${contacts.map((c) => c.email).join(", ")}.` : "Add a client contact under Settings to invite them to the portal."}</Banner>
+        <div data-vic="paid"><Banner kind="ok">Payment of <b>{money(Number(paid.amount))}</b> received. {contacts.length ? `Portal invitations have been sent to ${contacts.map((c) => c.email).join(", ")}.` : "Add a client contact under Settings to invite them to the portal."}</Banner>
+          {ref && <GoToOnboarding href={`/app/clients/${clientId}/onboarding`} />}{/* just back from Paystack: on to onboarding */}
+        </div>
       ) : (
         <>
           {result === "failed" && <Banner kind="error">The payment failed. You can try again.</Banner>}
           {result === "pending" && <Banner kind="warn">Paystack hasn&apos;t confirmed the payment yet. Refresh this page in a minute; the invitation is sent as soon as it&apos;s confirmed.</Banner>}
           {waiting ? (
-            <div className="panel" style={{ maxWidth: 560 }}>
+            <div className="panel" style={{ maxWidth: 560 }} data-vic="quote">
               <div className="tbl-wrap"><table className="register">
                 <tbody>
                   <tr><td>Client</td><td><b>{client.name}</b></td></tr>
@@ -63,7 +66,7 @@ export default async function Checkout({ params, searchParams }: { params: Promi
             <p className="meta" style={{ marginTop: 12 }}>
               {contacts.length ? <>The portal invitation to <b>{contacts.map((c) => c.email).join(", ")}</b> is sent once payment is confirmed.</> : "Portal invitations for this client are sent once payment is confirmed."}
             </p>
-            <form action={pay}><Hidden values={{ client_id: clientId }} /><Submit>Pay {money(Number(client.checkout_amount))} with Paystack</Submit></form>
+            <form action={pay} data-vic="pay"><Hidden values={{ client_id: clientId }} /><Submit>Pay {money(Number(client.checkout_amount))} with Paystack</Submit></form>
           </div>
           )}
         </>

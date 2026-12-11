@@ -1349,3 +1349,11 @@ create index if not exists password_resets_user on password_resets (user_id, cre
 -- Extra Large clients (16+ departments) are priced by quote: set when the DPCO adds one while checkout is on. The
 -- Secretary then sets checkout_amount (the quote); the client is unpaid, with invitations held, until it's paid.
 alter table clients add column if not exists quote_requested_at timestamptz;
+
+-- Guided tour: set when a user finishes or skips it, so it starts by itself only once (Help -> Take the tour replays it).
+alter table users add column if not exists tour_seen_at timestamptz;
+
+-- The Secretary can archive a firm (its team and its clients' contacts can't sign in; nothing is deleted; it can be restored)
+-- and then delete it (sign-in accounts removed and email addresses freed; records kept for the audit trail, hidden from everyone).
+alter table firms add column if not exists archived_at timestamptz;
+alter table firms add column if not exists deleted_at timestamptz;
