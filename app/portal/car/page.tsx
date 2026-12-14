@@ -20,13 +20,13 @@ export default async function PortalCar() {
       <p><Link href="/portal">Back to home</Link></p>
       <h1 style={{ fontSize: 24 }}>Compliance Audit Return checklist{client!.car_audit_year ? ` · ${client!.car_audit_year}` : ""}</h1>
       {client!.car_filing_due_on && <Deadline due={client!.car_filing_due_on} dateOnly prefix="Filing due" soonHours={30 * 24} />}
-      {items.length === 0 ? <Empty><p>{u.firm_name} hasn&apos;t set up your checklist yet.</p></Empty> : (
+      {items.length === 0 ? <Empty><p>{u.no_dpco ? "Your DPCO sets up this checklist once you add one." : <>{u.firm_name} hasn&apos;t set up your checklist yet.</>}</p></Empty> : (
         <>
           <section className="panel" style={{ margin: "16px 0 24px" }}>
             <p style={{ fontSize: 20, margin: "0 0 8px" }}><b className="num">{r.overall.pct}%</b> ready · <span className="num">{r.overall.complete} of {r.overall.applicable}</span> items complete</p>
             <Bar pct={r.overall.pct} label={`CAR checklist ${r.overall.pct}% ready`} />
             {risk && <p style={{ margin: "10px 0 0" }}>Risk score <b className="num">{risk.score}</b> / 100 <Chip status={`risk_${risk.rating}`} /></p>}
-            <p className="caption" style={{ marginTop: 8 }}>{u.firm_name} keeps this checklist up to date and files the return with the NDPC.</p>
+            <p className="caption" style={{ marginTop: 8 }}>{u.no_dpco ? <>Your DPCO keeps this checklist up to date and files the return with the NDPC. <Link href="/portal/dpco">Add your DPCO</Link></> : <>{u.firm_name} keeps this checklist up to date and files the return with the NDPC.</>}</p>
           </section>
           {Object.entries(CAR_CATEGORIES).filter(([k]) => items.some((i) => i.category_key === k)).map(([k, label]) => (
             <section key={k}>

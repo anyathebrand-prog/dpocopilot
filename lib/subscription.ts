@@ -141,6 +141,11 @@ async function clientReminders(now: Date) {
     const claimed = await q("insert into client_subscription_reminders (client_id, period_end, stage) values ($1,$2,$3) on conflict do nothing returning 1", [c.id, c.e, stage]);
     if (!claimed.length) continue;
     const msg = CLIENT_REMINDER[stage](c.name, c.e, addDays(c.e, GRACE_DAYS)), link = `/app/clients/${c.id}/subscription`;
+    if (await one("select 1 from firms where id = $1 and plan = 'company'", [c.firm_id])) { // a company without a DPCO renews its own subscription
+      for (const k of await q<{ email: string }>("select email from client_contacts where client_id = $1 and status = 'active'", [c.id]))
+        await send("email", k.email, "client_subscription", `${msg} Renew at ${BASE()}/company-checkout`);
+      sent++; continue;
+    }
     const team = await q<{ user_id: string; email: string }>("select m.user_id, u.email from memberships m join users u on u.id = m.user_id where m.firm_id = $1 and m.status = 'active' and m.role in ('firm_admin','lead_consultant')", [c.firm_id]);
     for (const t of team) {
       await q("insert into notifications (firm_id, recipient_user_id, kind, message, link) values ($1,$2,'subscription',$3,$4)", [c.firm_id, t.user_id, msg, link]);

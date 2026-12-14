@@ -31,6 +31,11 @@ const FIRM: Guide = {
         "Once the client is added and paid for, Vic congratulates you and takes you through each part of its file in order: Onboarding, Data inventory, RoPA, the assessments, Gaps, the CAR pages, Remediation, Documents, Evidence, Breaches, Settings and the Training plan. Select the ringed item or Next.",
         "Minimise Vic to a button in the corner, or Exit guide to close it. If you go elsewhere, Back to the guide returns you to where you were.",
         "Call Vic back any time from Help → Ask Vic. Help → Take the tour is a short tour of the whole workspace that moves on by itself."] },
+      { name: "Companies asking you to be their DPCO", what: "Companies that signed up on their own can ask you to look after their compliance.", steps: [
+        "Requests appear at the top of your Clients page for Firm Admins and Lead Consultants, with the company's size, departments, data subjects, website and how long it has paid for. You're also notified and emailed.",
+        "Select Accept: the company becomes your client with everything it has recorded (onboarding answers, data inventory, incidents, requests), and you're assigned to it. Its contacts keep using the portal.",
+        "The subscription it paid for carries over; you renew it after that, as for any client.",
+        "Select Decline to turn it down; the company is told and can ask another DPCO."] },
       { name: "Roles", what: "What each person in a DPCO firm can do.", steps: [
         "Firm Admin: everything, including the team, firm profile, subscription, payouts, import, risk model and activity log.",
         "Lead Consultant: works on all clients and approves documents, DPIAs and Solo DPO work.",
@@ -208,6 +213,17 @@ const CLIENT: Guide = {
         "Show me around goes through each page in menu order: a card in the corner says what the page is for and a pulsing ring marks the next page in the menu. Select it or Next. The page works as normal.",
         "Minimise Vic to a button in the corner, or Exit guide to close it. If you go elsewhere, Back to the guide returns you to where you were.",
         "Call Vic back any time from Help → Ask Vic. Help → Take the tour is a short tour that moves on by itself."] },
+    ] },
+    { title: "On your own, then with your DPCO", items: [
+      { name: "Sign up as a company", what: "A company can start on DPO Copilot without a DPCO and add one later.", steps: [
+        "On the sign-up page select Sign up as a company. Enter your name, work email, a password, your company's name, sector, number of departments or units (this sets your size and yearly fee), and optionally your number of data subjects and website.",
+        "Enter the 6-digit code we email you, then pay your yearly fee with Paystack. Extra Large organisations (16 departments or more) are priced by quote: we email you when it's ready.",
+        "You then have the full portal: onboarding answers, data inventory, incident register, breach reports and data requests. Subscription in the menu shows when it ends and lets you renew."] },
+      { name: "Add your DPCO", what: "A licensed DPCO prepares your documents and assessments, runs your audit and files your Compliance Audit Return.", steps: [
+        "Select Add your DPCO in the menu.",
+        "Choose a DPCO on DPO Copilot and select Send request, or enter your DPCO's name and email and select Send invitation. An invited DPCO creates its firm workspace with that email, and your request is waiting for it.",
+        "We email you when the DPCO accepts or declines. While you wait you can Cancel request and ask another.",
+        "When it accepts, everything you've recorded goes to your DPCO and you keep using this portal. The time you've paid for carries over; your DPCO renews it after that."] },
     ] },
     { title: "Home", items: [
       { name: "Compliance score", what: "How your organisation is doing, as a percentage.", steps: [

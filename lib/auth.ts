@@ -19,6 +19,7 @@ export type User = {
   membership_id?: string; role?: Role;
   client_id?: string; contact_id?: string;
   firm_archived?: boolean; // the firm (or the client's DPCO) has been archived by the Secretary
+  no_dpco?: boolean; // a company that signed up on its own and hasn't added its DPCO yet (firm_name then reads "your DPCO")
 };
 
 export const ROLE_LABEL: Record<string, string> = { firm_admin: "Firm Admin", lead_consultant: "Lead Consultant", associate: "Associate" };
@@ -47,8 +48,8 @@ export async function getUser(): Promise<User | null> {
   if (u.platform_role === "secretary") return { ...base(u), kind: "secretary", firm_id: "", firm_name: "" };
   const m = await one("select m.id, m.firm_id, m.role, f.name as firm_name, f.plan, f.tier, f.dpco_firm_id, f.dpco_status, d.name as dpco_name, f.archived_at is not null as archived from memberships m join firms f on f.id = m.firm_id left join firms d on d.id = f.dpco_firm_id where m.user_id = $1 and m.status = 'active'", [u.id]);
   if (m) return { ...base(u), kind: "firm", firm_id: m.firm_id, firm_name: m.firm_name, plan: m.plan, tier: isTier(m.tier) ? m.tier : "starter", dpco_firm_id: m.dpco_firm_id, dpco_status: m.dpco_status, dpco_name: m.dpco_name, membership_id: m.id, role: m.role, firm_archived: m.archived };
-  const c = await one("select cc.id, cc.client_id, cc.firm_id, f.name as firm_name, f.archived_at is not null as archived from client_contacts cc join firms f on f.id = cc.firm_id join clients cl on cl.id = cc.client_id where cc.user_id = $1 and cc.status = 'active'", [u.id]);
-  if (c) return { ...base(u), kind: "contact", firm_id: c.firm_id, firm_name: c.firm_name, client_id: c.client_id, contact_id: c.id, firm_archived: c.archived };
+  const c = await one("select cc.id, cc.client_id, cc.firm_id, f.name as firm_name, f.plan, f.archived_at is not null as archived from client_contacts cc join firms f on f.id = cc.firm_id join clients cl on cl.id = cc.client_id where cc.user_id = $1 and cc.status = 'active'", [u.id]);
+  if (c) return { ...base(u), kind: "contact", firm_id: c.firm_id, firm_name: c.plan === "company" ? "your DPCO" : c.firm_name, client_id: c.client_id, contact_id: c.id, firm_archived: c.archived, no_dpco: c.plan === "company" };
   return null;
 }
 const base = (u: Record<string, any>) => ({ id: u.id, name: u.name, email: u.email, mfa_enabled: u.mfa_enabled });
@@ -107,6 +108,9 @@ async function need(kind: User["kind"]) {
   }
   // Client's own annual subscription: 7 days' read-only grace after the end date, then the portal is paused until the DPCO renews.
   if (kind === "contact") {
+    // A company on its own pays its client fee before using the portal (a DPCO's client is only invited once paid).
+    if (u.no_dpco && (await one(`select 1 from clients c where c.id = $1 and (c.checkout_amount is not null or c.quote_requested_at is not null)
+      and not exists (select 1 from client_payments p where p.client_id = c.id and p.status = 'paid')`, [u.client_id]))) redirect("/company-checkout");
     const { subState } = await import("./subscription-math");
     const { todayWAT } = await import("./rules");
     const c = await one<{ e: string | null }>("select subscription_ends::text as e from clients where id = $1", [u.client_id]);

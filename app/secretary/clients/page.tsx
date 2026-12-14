@@ -38,11 +38,12 @@ async function setQuote(fd: FormData) {
   const quote = Math.round(amount * 100) / 100;
   await q("update clients set checkout_amount = $2 where id = $1", [c.id, quote]);
   await audit(u, "update", "client", c.id, { firm_id: c.firm_id, client_id: c.id, details: { quote } });
+  const company = !!(await one("select 1 from firms where id = $1 and plan = 'company'", [c.firm_id])); // a company on its own pays its own fee
   const to = await q<{ email: string }>(`select distinct u.email from users u where u.status = 'active' and (u.id = $2
     or u.id in (select m.user_id from memberships m where m.firm_id = $1 and m.role = 'firm_admin' and m.status = 'active'))`, [c.firm_id, c.created_by]);
   for (const r of to) await send("email", r.email, "client_quote", `The DPO Copilot fee for ${c.name} (an Extra Large client) is ${money(quote)} a year. Pay it to open the client's workspace; the portal invitations are sent once it's paid.
 
-To review and pay, use the button below: ${process.env.APP_URL ?? "http://localhost:3000"}/app/clients/${c.id}/checkout`);
+To review and pay, use the button below: ${process.env.APP_URL ?? "http://localhost:3000"}${company ? "/company-checkout" : `/app/clients/${c.id}/checkout`}`);
   redirect(flash(BACK, `Quote of ${money(quote)} set for ${c.name}. The DPCO has been emailed to pay it.`));
 }
 

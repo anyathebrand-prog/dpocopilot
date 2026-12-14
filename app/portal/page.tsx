@@ -35,6 +35,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   return (
     <>
       <Flash sp={sp} />
+      {u.no_dpco && <Banner kind="info"><b>No DPCO yet.</b> You can record your data inventory, incidents and data requests here on your own. A licensed DPCO prepares your documents and assessments and files your Compliance Audit Return. <Link href="/portal/dpco">Add your DPCO</Link></Banner>}
       <section className="cx-ready">
         {score === null
           ? <h1>Your compliance score appears here once {u.firm_name} starts recording your compliance work</h1>
@@ -59,7 +60,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
         </section>
       )}
       <SemiAnnualForm clientId={id} />
-      <p className="meta">Managed by {u.firm_name}</p>
+      <p className="meta">{u.no_dpco ? <>No DPCO yet. <Link href="/portal/dpco">Add your DPCO</Link></> : <>Managed by {u.firm_name}</>}</p>
       {client!.car_filing_due_on && carReminderStage(client!.car_filing_due_on, todayWAT()) !== null && (
         <Banner kind="warn">
           <b>Compliance Audit Return</b> · {u.firm_name} files it with the NDPC for you.

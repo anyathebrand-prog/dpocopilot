@@ -25,6 +25,7 @@ async function save(fd: FormData) {
   const f = await firmOf(fd);
   if (!f) redirect("/secretary/firms");
   const back = `/secretary/firms/${f.id}`, plan = str(fd, "plan") as Plan;
+  if (f.plan === "company") redirect(flash(back, "A company's plan can't be changed here. It moves to its DPCO when the DPCO accepts its request.", "error"));
   if (!PLAN_LABEL[plan]) redirect(back);
   const done: string[] = [], details: Record<string, unknown> = {};
   if (plan !== f.plan) {
@@ -141,6 +142,8 @@ export default async function FirmTeam({ params, searchParams }: { params: Promi
   if (!f) notFound();
   const dpcos = f.plan === "solo" ? await q("select id, name from firms where plan = 'firm' and archived_at is null and deleted_at is null order by lower(name)") : [];
   const clients = (await one<{ n: number }>("select count(*)::int as n from clients where firm_id = $1 and archived_at is null", [f.id]))!.n;
+  const company = f.plan === "company" ? await one(`select (select c.subscription_ends::text from clients c where c.firm_id = $1 limit 1) as ends,
+    (select coalesce(d.name, r.invite_name) from dpco_requests r left join firms d on d.id = r.dpco_firm_id where r.company_firm_id = $1 and r.status = 'pending' limit 1) as asked`, [f.id]) : null;
   const contacts = (await one<{ n: number }>("select count(*)::int as n from client_contacts where firm_id = $1 and status <> 'invite_revoked'", [f.id]))!.n;
   const solos = f.plan === "firm" ? (await one<{ n: number }>("select count(*)::int as n from firms where dpco_firm_id = $1 and deleted_at is null", [f.id]))!.n : 0;
   const members = await q(`select m.id, u.name, u.email, m.role, m.status, m.created_at, u.mfa_enabled
@@ -150,7 +153,7 @@ export default async function FirmTeam({ params, searchParams }: { params: Promi
     where firm_id = $1 and client_id is null and status = 'pending' order by created_at desc`, [f.id]);
   const active = members.filter((m) => m.status === "active").length;
   const tier = isTier(f.tier) ? f.tier : "starter";
-  const plan = f.plan === "solo" ? PLAN_LABEL.solo : `${TIER_LABEL[tier]} plan (${seatText(tier).toLowerCase()})`;
+  const plan = f.plan === "company" ? "Company" : f.plan === "solo" ? PLAN_LABEL.solo : `${TIER_LABEL[tier]} plan (${seatText(tier).toLowerCase()})`;
   const ndpc = NDPC_LABEL[f.ndpc_dpco_status] ?? ["NDPC: not checked", "warn"], used = f.plan === "firm" ? await seatsUsed(f.id) : active;
   const limit = f.plan === "firm" ? TIER_SEATS[tier] : 1;
   return (
@@ -161,6 +164,13 @@ export default async function FirmTeam({ params, searchParams }: { params: Promi
       {f.archived_at && <Banner kind="warn">Archived on {fmtWAT(f.archived_at)}. Its team and its clients&apos; contacts can&apos;t sign in, and no reminders are sent. Restore it, or delete it at the bottom of this page.</Banner>}
 
       <div className="sec-panels">
+        {f.plan === "company" ? (
+          <section className="panel">
+            <h2>Company</h2>
+            <p>Signed up on its own for the client portal. It pays its own client fee{company?.ends ? <>, paid to <b>{fmtDate(company.ends)}</b></> : <> (<b>not paid yet</b>)</>}, until a DPCO accepts its request; then the company, its records and the time paid for move to that DPCO.</p>
+            <p className="meta">{company?.asked ? `Waiting for ${company.asked} to accept.` : "It hasn't asked a DPCO yet."}</p>
+          </section>
+        ) : (
         <form action={save} className="panel">
           <h2>Plan and subscription</h2>
           <Hidden values={{ firm_id: f.id }} />
@@ -180,6 +190,7 @@ export default async function FirmTeam({ params, searchParams }: { params: Promi
           <p className="meta">Changing the plan saves only the plan; then set the rest.</p>
           <Submit>Save changes</Submit>
         </form>
+        )}
 
         {f.plan === "firm" && (
           <div className="sec-side">

@@ -27,9 +27,10 @@ export default async function PortalPaused() {
       <Banner kind="warn">
         {c.name}&apos;s DPO Copilot subscription ended on <b>{fmtDate(c.e!)}</b>.{" "}
         {s === "grace" ? <>You can view everything until <b>{fmtDate(addDays(c.e!, GRACE_DAYS))}</b>, but can&apos;t make changes.</> : "Nothing has been deleted."}{" "}
-        Ask <b>{u.firm_name}</b> to renew it. If you need to report a data breach now, contact {u.firm_name} directly.
+        {u.no_dpco ? <>Renew it to open the portal again.</> : <>Ask <b>{u.firm_name}</b> to renew it. If you need to report a data breach now, contact {u.firm_name} directly.</>}
       </Banner>
       <div className="row" style={{ marginTop: 16, gap: 16 }}>
+        {u.no_dpco && <Link href="/company-checkout" className="btn">Renew the subscription</Link>}
         {s === "grace" && <Link href="/portal">Back to the portal</Link>}
         <form action={signOut}><button className="btn secondary" type="submit">Sign out</button></form>
       </div>

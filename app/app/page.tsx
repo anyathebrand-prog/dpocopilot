@@ -3,6 +3,7 @@ import { BAND_COLOR, type Band } from "@/lib/car-perf-model";
 import { naira } from "@/lib/invoice";
 import { money } from "@/lib/proposal";
 import Link from "next/link";
+import { DpcoRequests } from "./dpco-requests";
 import { requireFirm, canApprove, clientScope, scopeArgs, isAdmin } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { reviewQueue } from "@/lib/data";
@@ -56,6 +57,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           </div>
         </div>
       ))}
+
+      {canApprove(u) && u.plan === "firm" && <DpcoRequests firmId={u.firm_id} />}
 
       {canApprove(u) && (
         <section aria-labelledby="rq" style={{ marginBottom: 40 }}>

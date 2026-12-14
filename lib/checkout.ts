@@ -49,6 +49,7 @@ export async function renewalFee(c: { size?: string | null; checkout_amount?: st
   return (await feeFor(c.size)) || (paymentsOn() ? Number(c.checkout_amount ?? 0) : 0);
 }
 
+/** `page`: where Paystack sends the payer back, a page of the client's workspace or (starting with /) any path. */
 export async function startCheckout(c: { id: string; firm_id: string; name: string; checkout_amount: string | number }, payer: { id: string; email: string; name: string }, page = "checkout") {
   const reference = `DPOC-${randomUUID()}`, amount = Number(c.checkout_amount);
   await q("insert into client_payments (firm_id, client_id, reference, amount, created_by) values ($1,$2,$3,$4,$5)", [c.firm_id, c.id, reference, amount, payer.id]);
@@ -56,7 +57,7 @@ export async function startCheckout(c: { id: string; firm_id: string; name: stri
     method: "POST", headers: { Authorization: `Bearer ${KEY()}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       email: payer.email, amount: Math.round(amount * 100), currency: "NGN", reference, // amount in kobo
-      callback_url: `${BASE()}/app/clients/${c.id}/${page}`, metadata: { client_id: c.id, client: c.name },
+      callback_url: `${BASE()}${page.startsWith("/") ? page : `/app/clients/${c.id}/${page}`}`, metadata: { client_id: c.id, client: c.name },
     }),
   });
   const j = await r.json().catch(() => ({}));
