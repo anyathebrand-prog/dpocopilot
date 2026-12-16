@@ -30,7 +30,7 @@ async function changePassword(fd: FormData) {
   const next = String(fd.get("next") ?? "");
   if (next.length < 10) redirect(flash("/account", "Use a new password of at least 10 characters.", "error"));
   const token = (await cookies()).get("sid")?.value ?? "";
-  await q("update users set password_hash = $2 where id = $1", [u.id, hashPassword(next)]);
+  await q("update users set password_hash = $2, password_emailed_at = null where id = $1", [u.id, hashPassword(next)]);
   await q("delete from sessions where user_id = $1 and token_hash <> $2", [u.id, sha256(token)]);
   await forgetDevices(u.id);
   await audit(u, "update", "user", u.id, { details: { password_changed: true } });
@@ -52,6 +52,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   if (!u) redirect("/sign-in");
   if (mfaRequired(u)) redirect("/setup/mfa");
   const sp = await searchParams;
+  const emailed = (await one<{ at: Date | null }>("select password_emailed_at as at from users where id = $1", [u.id]))?.at;
   return (
     <div className="cx cx-portal">
       {/* Inter, as on the public site. React hoists this into <head>. */}
@@ -79,6 +80,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <EmailChange u={u} />
       <form action={changePassword} className="panel">
         <h3>Change password</h3>
+        {emailed && <p className="meta">You&apos;re using the password we emailed you. Enter it as your current password and choose your own.</p>}
         <Field label="Current password"><input type="password" name="current" autoComplete="current-password" required /></Field>
         <Field label="New password" help="At least 10 characters."><input type="password" name="next" autoComplete="new-password" minLength={10} required /></Field>
         <Submit className="btn secondary">Change password</Submit>

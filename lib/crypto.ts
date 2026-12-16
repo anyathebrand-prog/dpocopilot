@@ -16,6 +16,10 @@ export function verifyPassword(pw: string, stored: string) {
 export const sha256 = (s: string | Buffer) => createHash("sha256").update(s).digest("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
 export const newOtp = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
+// No look-alike characters (0/O, 1/l/I): it is typed from an email. 4 groups of 4 from 54 symbols, about 92 bits.
+const PW = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+/** A system-generated password for a new team member, e.g. "Kp7m-Qx2r-Vt9w-Hd4e". */
+export const newPassword = () => Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => PW[randomInt(PW.length)]).join("")).join("-");
 
 // ---------- TOTP (RFC 6238) for MFA, stdlib only ----------
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";

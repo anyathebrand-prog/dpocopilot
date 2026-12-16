@@ -15,6 +15,10 @@ const FIRM: Guide = {
   intro: "DPO Copilot is the workspace where your firm runs each client's data protection compliance under the Nigeria Data Protection Act (NDPA) 2023 and the GAID 2025: from onboarding and the data map, through assessments and the Compliance Audit Return, to evidence, breaches, training and reporting. Each client also gets a compliance portal where their own people answer questions, upload evidence, sign documents and report incidents. This guide walks through every module in the order you will usually use them.",
   sections: [
     { title: "Getting started", items: [
+      { name: "Joining a firm", what: "A Firm Admin invites you from Team; you get an email.", steps: [
+        "Open the link in the invitation, enter your name and select Accept invitation. You are signed in straight away.",
+        "We email you a password. Use it with your email to sign in next time.",
+        "Change it to your own any time: open My account (your name at the top of the page) and use Change password, entering the emailed password as the current one."] },
       { name: "Signing in", what: "Sign in with your email and password.", steps: [
         "Firm Admins (and Solo DPOs) then enter a 6-digit code we email to them. It expires in 10 minutes; use Send a new code if it doesn't arrive.",
         "Tick Trust this device for 30 days to skip the code on that computer. Don't tick it on a shared computer.",
@@ -183,7 +187,7 @@ const FIRM: Guide = {
         "NDPC check: check a prospect against the NDPC's public list of organisations that filed a compliance audit."] },
       { name: "Firm administration", what: "Firm Admins only.", steps: [
         "Firm profile: name, logo, address, NDPC licence, signatory and contact details printed on every document. Your firm's own website gets the same website privacy check as clients' websites.",
-        "Team: invite members (Firm Admin, Lead Consultant, Associate), assign clients, set invoice shares, change roles, deactivate, reactivate or delete a deactivated member.",
+        "Team: invite members (Firm Admin, Lead Consultant, Associate; when they accept, we email them a password they can change), assign clients, set invoice shares, change roles, deactivate, reactivate or delete a deactivated member.",
         "Import: clients and contacts, or a client's RoPA entries, from a spreadsheet (checked before anything is saved). The clients template has name, sector, number of departments (sets each client's size and fee, as on Add client), number of data subjects, website, contact name and contact email.",
         "After Upload and check, the check page shows each client's fee: Import and pay to pay and begin onboarding, or Save without paying and pay later under Import → Pay for clients (or from the client, marked Waiting for payment). Contacts are invited to the portal once their client is paid.",
         "Risk model: the weights used to score processors; each change is saved as a new version.",

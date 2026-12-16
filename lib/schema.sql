@@ -1335,6 +1335,8 @@ alter table clients add column if not exists website text;
 alter table clients add column if not exists website_check jsonb;
 alter table firms add column if not exists website_check jsonb;
 
+-- Team members get a system-made password by email when they accept their invitation; set until they change it.
+alter table users add column if not exists password_emailed_at timestamptz;
 -- Forgot password: a one-time link emailed to the user (1 hour). Only the token's hash is stored; a new request,
 -- or using a link, cancels every other open link for that user.
 create table if not exists password_resets (

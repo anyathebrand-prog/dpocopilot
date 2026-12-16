@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { tierForTeam, seatFree, TIER_LABEL } from "./firm-tiers";
 import { firmTier } from "./subscription";
 import { q, one, tx } from "./db";
-import { hashPassword, verifyPassword, sha256, verifyTotp, newOtp, newToken } from "./crypto";
+import { hashPassword, verifyPassword, sha256, verifyTotp, newOtp, newToken, newPassword } from "./crypto";
 import { createSession, destroySession, getUser, pendingMfaUser, markMfaPassed, audit, clientIp, home, send, trustDevice, deviceTrusted } from "./auth";
 import { cookies } from "next/headers";
 import { after } from "next/server";
@@ -299,11 +299,14 @@ export async function verifySignUp(fd: FormData) {
   redirect("/app");
 }
 
+// A team member's password is made by the system and emailed to them (they change it on My account); client contacts
+// still choose their own on the invitation page.
 export async function acceptInvite(fd: FormData) {
-  const token = str(fd, "token"), name = str(fd, "name"), password = String(fd.get("password") ?? "");
-  const inv = await one("select * from invitations where token_hash = $1 and status = 'pending' and expires_at > now()", [sha256(token)]);
+  const token = str(fd, "token"), name = str(fd, "name");
+  const inv = await one("select i.*, f.name as firm_name from invitations i join firms f on f.id = i.firm_id where i.token_hash = $1 and i.status = 'pending' and i.expires_at > now()", [sha256(token)]);
   if (!inv) redirect("/invite/expired");
-  const self = `/invite/${token}`;
+  const self = `/invite/${token}`, team = inv.role !== "client_contact";
+  const password = team ? newPassword() : String(fd.get("password") ?? "");
   if (!name) redirect(flash(self, "Enter your name.", "error"));
   if (!validPassword(password)) redirect(flash(self, "Use a password of at least 10 characters.", "error"));
   if (await one("select 1 from users where lower(email) = lower($1)", [inv.email])) redirect(flash(self, "This email already has an account. Sign in, or ask for an invitation to a different email.", "error"));
@@ -312,8 +315,11 @@ export async function acceptInvite(fd: FormData) {
     const tier = await firmTier(inv.firm_id);
     if (!seatFree(tier, active)) redirect(flash(self, `${TIER_LABEL[tier]} plan seats are all taken at this firm. Ask your Firm Admin to move up a plan, then open this link again.`, "error"));
   }
+  // The password goes out before the account exists: if it can't be emailed, nothing is created and the link still works.
+  if (team && !(await send("email", inv.email, "account_password", passwordText(name, inv.firm_name, inv.email, password), { secret: password })))
+    redirect(flash(self, "We couldn't email your password just now. Try again in a few minutes.", "error"));
   const userId = await tx(async (t) => {
-    const u = await t.query<{ id: string }>("insert into users (name, email, password_hash) values ($1,$2,$3) returning id", [name, inv.email.toLowerCase(), hashPassword(password)]);
+    const u = await t.query<{ id: string }>("insert into users (name, email, password_hash, password_emailed_at) values ($1,$2,$3,$4) returning id", [name, inv.email.toLowerCase(), hashPassword(password), team ? new Date() : null]);
     const id = u.rows[0].id;
     if (inv.role === "client_contact") await t.query("update client_contacts set user_id = $2, status = 'active', name = $3 where id = $1", [inv.contact_id, id, name]);
     else await t.query("insert into memberships (firm_id, user_id, role) values ($1,$2,$3)", [inv.firm_id, id, inv.role]);
@@ -322,10 +328,24 @@ export async function acceptInvite(fd: FormData) {
     return id;
   });
   await createSession(userId, true);
+  if (team) redirect(flash("/app", `Welcome, ${name}. We've emailed your password to ${inv.email}. Use it to sign in next time; you can change it on My account.`));
   await toHome();
 }
 
 const APP = process.env.APP_URL ?? "http://localhost:3000";
+const passwordText = (name: string, firm: string, email: string, password: string) =>
+  `Welcome to ${firm} on DPO Copilot, ${name}.
+
+Your account is ready. Sign in with:
+Email: ${email}
+Password: ${password}
+
+You can change this password any time: open My account and use Change password. Keep this email private, and delete it once you have changed your password.
+
+If you didn't accept an invitation to ${firm}, tell ${firm}'s Firm Admin.
+
+To sign in, use the button below: ${APP}/sign-in`;
+
 // Forgot password. The answer is the same whether or not the email has an account, so the form can't be used to find
 // out who is registered. The link lasts 1 hour and works once; it only sets a new password, then the user signs in as
 // usual (two-step sign-in still applies). Limits: 5 requests per IP and 3 emails per account in 15 minutes.
@@ -377,7 +397,7 @@ export async function resetPassword(fd: FormData) {
     const used = await t.query("update password_resets set used_at = now() where id = $1 and used_at is null returning id", [r.id]);
     if (!used.rows.length) return; // the same link submitted twice at once: only the first one counts
     await t.query("update password_resets set used_at = now() where user_id = $1 and used_at is null", [r.user_id]);
-    await t.query("update users set password_hash = $2 where id = $1", [r.user_id, hashPassword(next)]);
+    await t.query("update users set password_hash = $2, password_emailed_at = null where id = $1", [r.user_id, hashPassword(next)]);
     await t.query("delete from sessions where user_id = $1", [r.user_id]);
     await t.query("delete from login_attempts where key like $1", [`${r.email.toLowerCase()}|%`]);
     await t.query("delete from trusted_devices where user_id = $1", [r.user_id]);
