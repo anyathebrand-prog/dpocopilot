@@ -999,7 +999,7 @@ create table if not exists withdrawals (
 -- The one notifications kind list. When adding a new notification kind, edit this one list; never add another drop/add pair below it.
 -- (schema.sql re-runs on every start: an older, shorter list re-added later fails on existing rows and stops the app.)
 alter table notifications drop constraint if exists notifications_kind_check;
-alter table notifications add constraint notifications_kind_check check (kind in ('breach_reported','dsar_logged','evidence_submitted','signed_off','questionnaire_completed','car_due','renewal_notices','solo_request','solo_decision','proposal_review','proposal_decision','withdrawal_request','withdrawal_decision','subscription','ropa_updated'));
+alter table notifications add constraint notifications_kind_check check (kind in ('breach_reported','dsar_logged','evidence_submitted','signed_off','questionnaire_completed','car_due','renewal_notices','solo_request','solo_decision','proposal_review','proposal_decision','withdrawal_request','withdrawal_decision','subscription','ropa_updated','dpco_request'));
 
 -- The firm identity printed on documents. A Solo DPO approved by a DPCO prints the DPCO's branding (name, logo, address,
 -- website, NDPC licence, RC number) with their own signatory and contact details (set on My details); everyone else, as is.
@@ -1357,3 +1357,41 @@ alter table users add column if not exists tour_seen_at timestamptz;
 -- and then delete it (sign-in accounts removed and email addresses freed; records kept for the audit trail, hidden from everyone).
 alter table firms add column if not exists archived_at timestamptz;
 alter table firms add column if not exists deleted_at timestamptz;
+
+-- Companies on their own: a company signs up for the client portal, pays its own client fee and adds its DPCO later.
+-- Until then its client sits in a firm of its own (plan 'company', no team); when a DPCO accepts, the client and its records move to the DPCO.
+alter table firms drop constraint if exists firms_plan_check;
+alter table firms add constraint firms_plan_check check (plan in ('solo','firm','company'));
+alter table pending_signups drop constraint if exists pending_signups_plan_check;
+alter table pending_signups add constraint pending_signups_plan_check check (plan in ('firm','solo','company'));
+alter table pending_signups add column if not exists company jsonb; -- sector, departments, data_subjects, website
+create table if not exists dpco_requests (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references clients,
+  company_firm_id uuid not null references firms,
+  dpco_firm_id uuid references firms,            -- null until an invited DPCO signs up
+  invite_email text,                             -- a DPCO invited by email
+  invite_name text,
+  status text not null default 'pending' check (status in ('pending','accepted','declined','cancelled')),
+  requested_by uuid not null references users,
+  decided_by uuid references users,
+  decided_at timestamptz,
+  created_at timestamptz not null default now(),
+  check (dpco_firm_id is not null or invite_email is not null)
+);
+create index if not exists dpco_requests_dpco on dpco_requests (dpco_firm_id) where status = 'pending';
+
+-- NDPC updates: news posts and documents (PDFs) found on ndpc.gov.ng by the daily check (lib/ndpc-updates.ts).
+-- The Secretary is emailed about new ones and can start a blog draft or a library entry from each.
+create table if not exists ndpc_updates (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('news','document')),
+  source_id bigint not null,
+  title text not null,
+  url text not null,
+  excerpt text not null default '',
+  published_at timestamptz not null,
+  found_at timestamptz not null default now(),
+  blog_post_id uuid references blog_posts on delete set null,
+  unique (kind, source_id)
+);

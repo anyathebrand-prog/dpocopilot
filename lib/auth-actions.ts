@@ -6,6 +6,7 @@ import { q, one, tx } from "./db";
 import { hashPassword, verifyPassword, sha256, verifyTotp, newOtp, newToken } from "./crypto";
 import { createSession, destroySession, getUser, pendingMfaUser, markMfaPassed, audit, clientIp, home, send, trustDevice, deviceTrusted } from "./auth";
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import type { Tx } from "./db";
 import { INSTALL } from "./install";
 import { str, flash } from "./form";
@@ -111,6 +112,7 @@ export async function setupMfa(fd: FormData) {
 }
 
 export async function signUp(fd: FormData) {
+  if (str(fd, "plan") === "company") return companySignUp(fd);
   const token = str(fd, "token"), solo = str(fd, "plan") === "solo";
   const back = token ? `/sign-up?token=${encodeURIComponent(token)}` : solo ? "/sign-up?plan=solo" : "/sign-up";
   const team = Number(str(fd, "team_size"));
@@ -135,6 +137,40 @@ export async function signUp(fd: FormData) {
   }
   const ndpc = solo ? null : await dpcoCheck(firm, back);
   await startSignUp({ email, name, firm, team: solo ? null : team, passwordHash: hashPassword(password), solo: soloDetails, ndpc }, back); // confirms the email first; never returns
+}
+
+type CompanyDetails = { sector: string | null; departments: number; data_subjects: number | null; website: string | null };
+
+/** A company signing up for its own client portal, without a DPCO yet (it adds one later from the portal). */
+async function companySignUp(fd: FormData) {
+  const back = "/sign-up?plan=company";
+  if (INSTALL.singleFirm) redirect(flash("/sign-in", "Ask your DPCO for an invitation to the client portal.", "error"));
+  const name = str(fd, "name"), email = str(fd, "email").toLowerCase(), password = String(fd.get("password") ?? ""), company = str(fd, "company").slice(0, 200);
+  if (!name || !company || !/^\S+@\S+\.\S+$/.test(email)) redirect(flash(back, "Enter your name, a valid email and your company's name.", "error"));
+  if (!validPassword(password)) redirect(flash(back, "Use a password of at least 10 characters.", "error"));
+  const depts = Number(str(fd, "departments_count")), subjects = str(fd, "data_subjects_count") ? Number(str(fd, "data_subjects_count").replace(/,/g, "")) : null;
+  if (!str(fd, "departments_count") || ![subjects ?? 0, depts].every((n) => Number.isInteger(n) && n >= 0 && n <= 1e9))
+    redirect(flash(back, "Enter the number of departments or units (and data subjects, if you know it) as whole numbers.", "error"));
+  const site = str(fd, "website"), { websiteUrl } = await import("./site-text"), website = site ? websiteUrl(site) : null;
+  if (site && !website) redirect(flash(back, "Enter the website like example.com or https://example.com.", "error"));
+  if (await one("select 1 from users where lower(email) = $1", [email])) redirect(flash(back, "An account with this email exists. Sign in instead.", "error"));
+  await startSignUp({ email, name, firm: company, team: null, passwordHash: hashPassword(password), solo: null, ndpc: null,
+    company: { sector: str(fd, "sector").slice(0, 120) || null, departments: depts, data_subjects: subjects, website } }, back);
+}
+
+/** Creates the company's own firm (no team), its client record and the person signing up as its first client contact. */
+async function newCompany(t: Tx, p: { name: string; email: string; password_hash: string; firm: string; company: CompanyDetails }, price: { size: string; fee: number; quote: boolean }) {
+  const { insertClient } = await import("./clients");
+  const u = await t.query<{ id: string }>("insert into users (name, email, password_hash) values ($1,$2,$3) returning id", [p.name, p.email, p.password_hash]);
+  const userId = u.rows[0].id;
+  const f = await t.query<{ id: string }>("insert into firms (name, created_by, plan) values ($1,$2,'company') returning id", [p.firm, userId]);
+  const firmId = f.rows[0].id, { size, fee, quote } = price;
+  const clientId = await insertClient(t, firmId, userId, { name: p.firm, sector: p.company.sector, size });
+  await t.query("update clients set data_subjects_count = $2, departments_count = $3, checkout_amount = $4, website = $5, quote_requested_at = $6 where id = $1",
+    [clientId, p.company.data_subjects, p.company.departments, fee || null, p.company.website, quote ? new Date() : null]);
+  await t.query("insert into client_contacts (firm_id, client_id, user_id, name, email, status) values ($1,$2,$3,$4,$5,'active')", [firmId, clientId, userId, p.name, p.email]);
+  await audit({ id: userId, firm_id: firmId, kind: "contact" }, "create", "client", clientId, { client_id: clientId, details: { company_sign_up: true } }, t);
+  return { userId, clientId, quote, website: p.company.website };
 }
 
 type NdpcCheck = { status: "active" | "expired" | "unverified"; name: string | null };
@@ -177,17 +213,17 @@ async function emailSignUpCode(id: string, email: string) {
   await send("email", email, "signup_code", `Your ${INSTALL.name} code to finish creating your account is ${code}. It expires in 10 minutes. If you didn't sign up, ignore this email.`);
 }
 
-async function startSignUp(a: { email: string; name: string; firm: string; team: number | null; passwordHash: string; solo: SoloDetails | null; ndpc: NdpcCheck | null }, back: string) {
+async function startSignUp(a: { email: string; name: string; firm: string; team: number | null; passwordHash: string; solo: SoloDetails | null; ndpc: NdpcCheck | null; company?: CompanyDetails }, back: string) {
   const recent = (await one<{ n: number }>("select coalesce(sum(sends), 0)::int as n from pending_signups where lower(email) = $1 and created_at > now() - interval '1 hour'", [a.email]))!.n;
   if (recent >= 6) redirect(flash(back, "Too many sign-up attempts for this email. Try again in an hour.", "error"));
   await q("delete from pending_signups where lower(email) = $1 or expires_at < now()", [a.email]);
   const token = newToken();
   const d = a.solo, row = await one<{ id: string }>(`insert into pending_signups (token_hash, email, name, firm, team_size, password_hash, code_hash, code_expires_at, expires_at,
-      plan, solo, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name, ndpc_status, ndpc_name)
-    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day', $7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
-    [sha256(token), a.email, a.name, a.firm, a.team, a.passwordHash, d ? "solo" : "firm",
+      plan, solo, cert_file, cert_mime, cert_name, cv_file, cv_mime, cv_name, ndpc_status, ndpc_name, company)
+    values ($1,$2,$3,$4,$5,$6,'', now(), now() + interval '1 day', $7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id`,
+    [sha256(token), a.email, a.name, a.firm, a.team, a.passwordHash, a.company ? "company" : d ? "solo" : "firm",
       d ? JSON.stringify({ phone: d.phone, state: d.state, years_experience: d.years_experience, certification: d.certification, linkedin: d.linkedin }) : null,
-      d?.cert.bytes ?? null, d?.cert.mime ?? null, d?.cert.name ?? null, d?.cv?.bytes ?? null, d?.cv?.mime ?? null, d?.cv?.name ?? null, a.ndpc?.status ?? null, a.ndpc?.name ?? null]);
+      d?.cert.bytes ?? null, d?.cert.mime ?? null, d?.cert.name ?? null, d?.cv?.bytes ?? null, d?.cv?.mime ?? null, d?.cv?.name ?? null, a.ndpc?.status ?? null, a.ndpc?.name ?? null, a.company ? JSON.stringify(a.company) : null]);
   await emailSignUpCode(row!.id, a.email);
   (await cookies()).set(PENDING, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 86400 });
   redirect("/sign-up/verify");
@@ -196,7 +232,7 @@ async function startSignUp(a: { email: string; name: string; firm: string; team:
 /** The sign-up this browser started and hasn't finished, if it's still valid. */
 export async function pendingSignUp() {
   const t = await pendingCookie();
-  return t ? one<{ id: string; email: string; firm: string; plan: "firm" | "solo" }>("select id, email, firm, plan from pending_signups where token_hash = $1 and expires_at > now()", [sha256(t)]) : null;
+  return t ? one<{ id: string; email: string; firm: string; plan: "firm" | "solo" | "company" }>("select id, email, firm, plan from pending_signups where token_hash = $1 and expires_at > now()", [sha256(t)]) : null;
 }
 
 export async function resendSignUpCode() {
@@ -224,6 +260,22 @@ export async function verifySignUp(fd: FormData) {
     await q("delete from pending_signups where id = $1", [p.id]);
     redirect(flash("/sign-in", "An account with this email exists. Sign in instead.", "error"));
   }
+  if (p.plan === "company") {
+    const { sizeFor } = await import("./client-size");
+    const { feeFor, quoteNeeded } = await import("./checkout");
+    const size = sizeFor(p.company.departments), price = { size, fee: await feeFor(size), quote: quoteNeeded(size) }; // read before the transaction
+    const r = await tx(async (x) => {
+      const r = await newCompany(x, p as any, price);
+      await x.query("delete from pending_signups where id = $1", [p.id]);
+      return r;
+    });
+    (await cookies()).delete(PENDING);
+    if (r.website) { const { checkClientWebsite } = await import("./site-check"); after(() => checkClientWebsite(r.clientId).catch((e) => console.error("[website-check]", e))); }
+    if (r.quote) { const { requestQuote } = await import("./checkout"); await requestQuote(r.clientId); }
+    await createSession(r.userId, true);
+    if (fd.get("trust") === "on") await trustDevice(r.userId);
+    redirect("/portal"); // unpaid: on to /company-checkout first
+  }
   const userId = await tx(async (x) => {
     const solo = p.plan === "solo";
     const { u, f } = await newFirm(x, { name: p.name, email: p.email, passwordHash: p.password_hash, firm: p.firm, plan: solo ? "solo" : "firm", tier: solo ? null : tierForTeam(p.team_size) });
@@ -236,6 +288,8 @@ export async function verifySignUp(fd: FormData) {
         values ($1,$2,$3,$4,$5,null,$6,$7,$8,$9,$10,$11,$12)`, [f.rows[0].id, d.phone, d.state, d.years_experience, d.certification, d.linkedin, p.cert_file, p.cert_mime, p.cert_name, p.cv_file, p.cv_mime, p.cv_name]);
     }
     if (p.ndpc_status) await x.query("update firms set ndpc_dpco_status = $2, ndpc_dpco_name = $3, ndpc_checked_at = now() where id = $1", [f.rows[0].id, p.ndpc_status, p.ndpc_name]);
+    // Companies that invited this email to be their DPCO: the requests now wait for this firm (shown on its dashboard).
+    if (!solo) await x.query("update dpco_requests set dpco_firm_id = $1 where status = 'pending' and dpco_firm_id is null and lower(invite_email) = $2", [f.rows[0].id, p.email]);
     await x.query("delete from pending_signups where id = $1", [p.id]);
     return u.rows[0].id;
   });

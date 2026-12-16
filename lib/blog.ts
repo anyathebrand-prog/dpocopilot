@@ -71,3 +71,18 @@ export async function deletePost(fd: FormData) {
   await audit(u, "delete", "blog_post", id, { firm_id: null });
   redirect(flash("/secretary/blog", "Post deleted"));
 }
+
+/** "Write a blog post" on NDPC updates: a draft with the NDPC item's title, summary and a link to the source. */
+export async function draftFromNdpc(fd: FormData) {
+  const u = await requireSecretary();
+  const item = await one<{ id: string; title: string; url: string; excerpt: string; kind: string; blog_post_id: string | null }>(
+    "select id, title, url, excerpt, kind, blog_post_id from ndpc_updates where id = $1", [str(fd, "id")]);
+  if (!item) redirect("/secretary/ndpc");
+  if (item.blog_post_id && (await one("select 1 from blog_posts where id = $1", [item.blog_post_id]))) redirect(`/secretary/blog/${item.blog_post_id}`);
+  const source = item.kind === "news" ? "NDPC's announcement" : "The document on NDPC's website";
+  const r = await one<{ id: string }>("insert into blog_posts (slug, title, summary, body, created_by) values ($1,$2,$3,$4,$5) returning id",
+    [await uniqueSlug(item.title), item.title.slice(0, 160), item.excerpt.slice(0, 300), `${item.excerpt ? `${item.excerpt}\n\n` : ""}Source: [${source}](${item.url})`, u.id]);
+  await q("update ndpc_updates set blog_post_id = $2 where id = $1", [item.id, r!.id]);
+  await audit(u, "create", "blog_post", r!.id, { firm_id: null, details: { from_ndpc: item.url } });
+  redirect(flash(`/secretary/blog/${r!.id}`, "Draft started from NDPC's post. Write it up in your own words, then publish."));
+}

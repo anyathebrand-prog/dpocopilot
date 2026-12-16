@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { CircleHelp, House, ListChecks, Database, CalendarClock, FileText, Upload, Receipt, ClipboardList, ShieldAlert, UserSearch, BadgeCheck, NotebookPen, Menu, LogOut, Building, Globe, TrendingUp, FileSearch, Scale, Wrench, GraduationCap } from "lucide-react";
+import { CircleHelp, House, ListChecks, Database, CalendarClock, FileText, Upload, Receipt, ClipboardList, ShieldAlert, UserSearch, BadgeCheck, NotebookPen, Menu, LogOut, Building, Globe, TrendingUp, FileSearch, Scale, Wrench, GraduationCap, Handshake } from "lucide-react";
 import { requireContact } from "@/lib/auth";
 import { one } from "@/lib/db";
 import { signOut } from "@/lib/auth-actions";
@@ -41,7 +41,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
               <span className="menu-toggle cx-menu" aria-label="Menu"><Menu aria-hidden /></span>
             </span>
             <span className="cx-pill">{c!.name}</span>
-            <span className="meta" style={{ display: "block", marginTop: 4, fontSize: 12 }}>Compliance portal · {u.firm_name}</span>
+            <span className="meta" style={{ display: "block", marginTop: 4, fontSize: 12 }}>Compliance portal · {u.no_dpco ? "No DPCO yet" : u.firm_name}</span>
           </summary>
           <nav className="nav" aria-label="Main">
             <NavLink href="/portal" exact><House aria-hidden />Home</NavLink>
@@ -65,6 +65,8 @@ export default async function PortalLayout({ children }: { children: ReactNode }
             <NavLink href="/portal/incidents"><NotebookPen aria-hidden />Incident register</NavLink>
             <NavLink href="/portal/log-request"><UserSearch aria-hidden />Log a data request</NavLink>
             <NavLink href="/portal/requests"><BadgeCheck aria-hidden /><span>Verify &amp; assign requests</span>{badge(c!.unverified)}</NavLink>
+            {u.no_dpco && <NavLink href="/portal/dpco"><Handshake aria-hidden />Add your DPCO</NavLink>}
+            {u.no_dpco && <NavLink href="/company-checkout"><Receipt aria-hidden />Subscription</NavLink>}
             <NavLink href="/portal/help"><CircleHelp aria-hidden />Help</NavLink>
           </nav>
         </details>
@@ -75,7 +77,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
           <Link href="/account" className="cx-user">{u.name} · Client contact</Link>
           <form action={signOut}><button className="cx-signout"><LogOut aria-hidden />Sign out</button></form>
         </header>
-        <main id="main" className="content">{inGrace && <Banner kind="warn">Your organisation&apos;s subscription ended on {fmtDate(subEnds!)}. The portal is read-only until {u.firm_name} renews it.</Banner>}{children}</main>
+        <main id="main" className="content">{inGrace && <Banner kind="warn">Your organisation&apos;s subscription ended on {fmtDate(subEnds!)}. The portal is read-only until {u.no_dpco ? <><Link href="/company-checkout">you renew it</Link></> : <>{u.firm_name} renews it</>}.</Banner>}{children}</main>
       </div>
       {/* Vic says hello on Home until answered once (tour_seen_at); Help → Take the tour is the automatic tour. */}
       <Tour steps={portalTour()} autoStart={false} />
