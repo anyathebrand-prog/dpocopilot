@@ -10,7 +10,9 @@ export default async function SecretaryHome() {
     (select count(*)::int from reg_documents where status = 'published') as docs,
     (select count(*)::int from mi_criteria where status = 'published') as criteria,
     (select published_value from platform_settings where key = 'dsar_response_days') as days,
-    (select count(*)::int from car_template_items where status = 'published') as car`);
+    (select count(*)::int from car_template_items where status = 'published') as car,
+    (select count(*)::int from ndpc_updates where published_at > now() - interval '7 days') as ndpc_new,
+    (select count(*)::int from ndpc_updates) as ndpc_all`);
   const pending = await pendingSummary();
   const pilots = await q("select * from pilot_requests order by created_at desc limit 50");
   const messages = await q("select * from contact_messages order by created_at desc limit 50");
@@ -25,6 +27,7 @@ export default async function SecretaryHome() {
     ["/secretary/criteria", "Major-importance criteria", `${c!.criteria} published criteria`],
     ["/secretary/settings", "Platform settings", `DSAR response period: ${c!.days} days`],
     ["/secretary/car-template", "CAR checklist template", `${c!.car} published items in 5 categories`],
+    ["/secretary/ndpc", "NDPC updates", !c!.ndpc_all ? "Not checked yet" : c!.ndpc_new ? `${c!.ndpc_new} posted by NDPC in the last 7 days` : "Nothing posted by NDPC in the last 7 days"],
   ];
   return (
     <>

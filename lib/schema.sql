@@ -1380,3 +1380,18 @@ create table if not exists dpco_requests (
   check (dpco_firm_id is not null or invite_email is not null)
 );
 create index if not exists dpco_requests_dpco on dpco_requests (dpco_firm_id) where status = 'pending';
+
+-- NDPC updates: news posts and documents (PDFs) found on ndpc.gov.ng by the daily check (lib/ndpc-updates.ts).
+-- The Secretary is emailed about new ones and can start a blog draft or a library entry from each.
+create table if not exists ndpc_updates (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('news','document')),
+  source_id bigint not null,
+  title text not null,
+  url text not null,
+  excerpt text not null default '',
+  published_at timestamptz not null,
+  found_at timestamptz not null default now(),
+  blog_post_id uuid references blog_posts on delete set null,
+  unique (kind, source_id)
+);

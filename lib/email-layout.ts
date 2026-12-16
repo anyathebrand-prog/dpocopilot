@@ -3,6 +3,8 @@
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const F = "font-family:'Segoe UI',Helvetica,Arial,sans-serif;";
 const URL_RE = /:?\s*(https?:\/\/[^\s]+)/;
+// Links after the first (which becomes the button) stay clickable in the text. Runs on already-escaped text.
+const linkify = (h: string) => h.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#1E4FA8; word-break:break-all;">${u}</a>`);
 
 export type Layout = { heading: string; text: string; button?: string; brand?: string };
 
@@ -10,7 +12,7 @@ export type Layout = { heading: string; text: string; button?: string; brand?: s
 export function layoutHtml({ heading, text, button, brand }: Layout) {
   const url = text.match(URL_RE)?.[1];
   const paras = (url ? text.replace(URL_RE, ".").replace(/\.\.$/, ".") : text).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
-    .map((p) => `<p style="margin:0 0 14px; ${F} font-size:15px; line-height:24px; color:#334563;">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+    .map((p) => `<p style="margin:0 0 14px; ${F} font-size:15px; line-height:24px; color:#334563;">${linkify(esc(p)).replace(/\n/g, "<br>")}</p>`).join("");
   const head = brand
     ? `<span style="${F} font-size:18px; font-weight:700; color:#FFFFFF;">${esc(brand)}</span>`
     : `<img src="cid:dpocopilot-logo" width="150" height="40" alt="DPO Copilot" style="display:block; width:150px; height:auto; border:0; color:#FFFFFF; ${F} font-size:18px; font-weight:700;">`;
