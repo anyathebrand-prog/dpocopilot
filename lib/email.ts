@@ -12,7 +12,7 @@ const SUBJECTS: Record<string, string> = {
   dsar_acknowledgement: "We have received your data request", email_changed: "Your login email was changed",
   solo_request: "A Solo DPO wants to work with your firm", solo_decision: "Your DPCO has responded", proposal_review: "A proposal is waiting for your approval", proposal_decision: "Your proposal has been reviewed", withdrawal_request: "Withdrawal request to pay", withdrawal_decision: "Your withdrawal",
   password_reset: "Reset your DPO Copilot password", quote_request: "A DPCO needs a quote for an Extra Large client", client_quote: "Your quote for an Extra Large client is ready", password_changed: "Your DPO Copilot password was changed",
-  ndpc_updates: "New on NDPC's website",
+  ndpc_updates: "New on NDPC's website", email_change_code: "Confirm your new sign-in email",
 };
 
 // Our logo travels inside the email as an inline attachment (cid:), so it shows even before the site is public.

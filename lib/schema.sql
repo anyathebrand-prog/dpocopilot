@@ -1395,3 +1395,17 @@ create table if not exists ndpc_updates (
   blog_post_id uuid references blog_posts on delete set null,
   unique (kind, source_id)
 );
+
+-- Secretary changing their sign-in email (app/account/email-change.tsx): the new address is confirmed with a 6-digit code
+-- emailed to it before users.email changes. Only the code's hash is stored.
+create table if not exists email_change_codes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users on delete cascade,
+  new_email text not null,
+  code_hash text not null,
+  expires_at timestamptz not null,
+  attempts int not null default 0,
+  consumed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists email_change_codes_user on email_change_codes (user_id, created_at desc);
