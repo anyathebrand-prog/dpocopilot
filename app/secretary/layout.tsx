@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { House, Library, Scale, SlidersHorizontal, ListChecks, Send, LogOut, Newspaper, Building2, CalendarClock, Rss } from "lucide-react";
 import { requireSecretary } from "@/lib/auth";
 import { signOut } from "@/lib/auth-actions";
@@ -34,7 +35,7 @@ export default async function SecretaryLayout({ children }: { children: ReactNod
       <div className="main">
         <header className="topbar">
           <span className="cx-top">Platform content for all firms</span>
-          <span className="cx-user">{u.name}</span>
+          <Link href="/account" className="cx-user" title="Your account: name, email, password">{u.name}</Link>
           <form action={signOut}><button className="cx-signout"><LogOut aria-hidden />Sign out</button></form>
         </header>
         <main id="main" className="content">{children}</main>

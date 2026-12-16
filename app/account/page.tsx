@@ -11,6 +11,7 @@ import { Submit } from "@/components/client";
 import { ArrowLeft } from "lucide-react";
 import "@/components/console.css";
 import { INSTALL } from "@/lib/install";
+import { EmailChange } from "./email-change";
 
 async function saveName(fd: FormData) {
   "use server";
@@ -72,9 +73,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <Flash sp={sp} />
       <form action={saveName} className="panel">
         <Field label="Name"><input name="name" defaultValue={u.name} /></Field>
-        <Field label="Email"><input value={u.email} readOnly /></Field>
+        <Field label="Email" help={u.kind === "secretary" ? "To change it, use Change email below." : undefined}><input value={u.email} readOnly /></Field>
         <Submit className="btn secondary">Save profile</Submit>
       </form>
+      <EmailChange u={u} />
       <form action={changePassword} className="panel">
         <h3>Change password</h3>
         <Field label="Current password"><input type="password" name="current" autoComplete="current-password" required /></Field>
